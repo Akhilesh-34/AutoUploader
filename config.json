@@ -1,0 +1,41 @@
+{
+  "folders": {
+    "raw": "storage/input",
+    "final": "storage/final",
+    "music": "storage/music",
+    "assets": "storage/assets",
+    "processing": "storage/processing",
+    "published": "storage/published",
+    "failed": "storage/failed"
+  },
+  "ollama": {
+    "base_url": "http://localhost:11434",
+    "analysis_model": "llava",
+    "metadata_model": "qwen2.5:7b",
+    "decision_model": "qwen2.5:7b"
+  },
+  "video": {
+    "target_aspect_ratio": "9:16",
+    "max_duration_seconds": 180,
+    "watermark_filename": "watermark.png",
+    "watermark_position": "bottom-right",
+    "watermark_opacity": 0.85
+  },
+  "music": {
+    "auto_select": true,
+    "default_music_volume": 0.18,
+    "avoid_reusing_track_until_exhausted": true
+  },
+  "youtube": {
+    "visibility": "public",
+    "category": "22",
+    "made_for_kids": false
+  },
+  "cleanup": {
+    "delete_raw_after_verified_upload": true,
+    "delete_final_after_verified_upload": true,
+    "require_confirmation": true,
+    "use_recycle_bin_when_supported": true,
+    "keep_upload_manifest": true
+  }
+}

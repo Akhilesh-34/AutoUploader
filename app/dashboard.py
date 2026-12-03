@@ -1,0 +1,341 @@
+import json
+import sys
+from pathlib import Path
+
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import (
+    QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
+    QLabel, QPushButton, QLineEdit, QFileDialog, QTableWidget, QTableWidgetItem,
+    QMessageBox, QFrame, QHeaderView, QTabWidget, QFormLayout, QCheckBox,
+    QComboBox, QDoubleSpinBox, QSpinBox, QGroupBox
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG_PATH = ROOT / "config.json"
+sys.path.insert(0, str(ROOT))
+from database.db import JobDatabase
+from core.scanner import scan_videos, sha256_file
+
+def load_config():
+    return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+
+def save_config(cfg):
+    CONFIG_PATH.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+
+def absolute_path(value):
+    p = Path(value).expanduser()
+    return str((ROOT / p).resolve()) if not p.is_absolute() else str(p.resolve())
+
+class Dashboard(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.cfg = load_config()
+        self.db = JobDatabase(ROOT / "database" / "autotransform.sqlite3")
+        self.setWindowTitle("AutoTransform")
+        self.resize(1180, 790)
+        self.setMinimumSize(980, 650)
+        self.setStyleSheet("""
+            QMainWindow, QWidget { background:#111318; color:#edf1f6; font-family:Segoe UI; font-size:10pt; }
+            QLabel#brand { font-size:27px; font-weight:750; }
+            QLabel#muted { color:#9ba6b4; }
+            QFrame#panel, QGroupBox { background:#1a1f27; border:1px solid #303946; border-radius:10px; }
+            QGroupBox { margin-top:12px; padding:12px; font-weight:650; }
+            QGroupBox::title { subcontrol-origin:margin; left:12px; padding:0 5px; }
+            QPushButton { background:#ff9b51; color:#17191d; border:0; border-radius:7px; padding:8px 13px; font-weight:650; }
+            QPushButton:hover { background:#ffb178; }
+            QPushButton:disabled { background:#555d68; color:#c3c8cf; }
+            QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox { background:#111318; border:1px solid #3a4553; border-radius:6px; padding:7px; color:#edf1f6; }
+            QTableWidget { background:#171b21; alternate-background-color:#1d232c; gridline-color:#303946; border:1px solid #303946; }
+            QHeaderView::section { background:#252c36; color:#edf1f6; padding:8px; border:0; }
+            QTabWidget::pane { border:1px solid #303946; border-radius:8px; }
+            QTabBar::tab { background:#1a1f27; color:#aeb8c5; padding:10px 18px; margin-right:3px; border-top-left-radius:6px; border-top-right-radius:6px; }
+            QTabBar::tab:selected { background:#303946; color:#fff; }
+            QCheckBox { spacing:8px; }
+        """)
+        self._build()
+
+    def _build(self):
+        central = QWidget()
+        self.setCentralWidget(central)
+        outer = QVBoxLayout(central)
+        outer.setContentsMargins(24,20,24,20)
+        outer.setSpacing(14)
+
+        head = QHBoxLayout()
+        title_box = QVBoxLayout()
+        title = QLabel("AutoTransform")
+        title.setObjectName("brand")
+        sub = QLabel("AI-powered transformation video workflow")
+        sub.setObjectName("muted")
+        title_box.addWidget(title)
+        title_box.addWidget(sub)
+        head.addLayout(title_box)
+        head.addStretch()
+        self.scan_button = QPushButton("Scan raw folder")
+        self.scan_button.clicked.connect(self.scan_folder)
+        head.addWidget(self.scan_button)
+        outer.addLayout(head)
+
+        self.tabs = QTabWidget()
+        outer.addWidget(self.tabs, 1)
+        self._dashboard_tab()
+        self._folders_tab()
+        self._ai_tab()
+        self._workflow_tab()
+        self._publishing_tab()
+        self._cleanup_tab()
+
+        note = QLabel("Phase 1: configurable UI, local settings and duplicate-aware queue. AI analysis, Resolve editing and publishing are future phases.")
+        note.setObjectName("muted")
+        note.setWordWrap(True)
+        outer.addWidget(note)
+        self.refresh_jobs()
+
+    def panel(self, title_text=None):
+        f = QFrame()
+        f.setObjectName("panel")
+        l = QVBoxLayout(f)
+        l.setContentsMargins(15,13,15,13)
+        if title_text:
+            t = QLabel(title_text)
+            t.setStyleSheet("font-weight:700;")
+            l.addWidget(t)
+        return f, l
+
+    def stat(self, name):
+        f, l = self.panel()
+        a = QLabel(name)
+        a.setObjectName("muted")
+        v = QLabel("0")
+        v.setStyleSheet("font-size:26px;font-weight:750;")
+        l.addWidget(a)
+        l.addWidget(v)
+        f.value_label = v
+        return f
+
+    def _dashboard_tab(self):
+        page = QWidget()
+        l = QVBoxLayout(page)
+        cards = QHBoxLayout()
+        self.total_card = self.stat("TRACKED VIDEOS")
+        self.queued_card = self.stat("QUEUED")
+        self.published_card = self.stat("PUBLISHED")
+        self.failed_card = self.stat("FAILED")
+        for c in [self.total_card,self.queued_card,self.published_card,self.failed_card]:
+            cards.addWidget(c)
+        l.addLayout(cards)
+        f, fl = self.panel("Processing queue")
+        self.table = QTableWidget(0,5)
+        self.table.setHorizontalHeaderLabels(["ID","Raw video","Status","Upload verified","Updated"])
+        self.table.horizontalHeader().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(4,QHeaderView.ResizeMode.ResizeToContents)
+        self.table.setAlternatingRowColors(True)
+        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        fl.addWidget(self.table)
+        l.addWidget(f,1)
+        self.tabs.addTab(page,"Dashboard")
+
+    def _folder_field(self, form, label, key, is_file=False):
+        row = QWidget()
+        h = QHBoxLayout(row)
+        h.setContentsMargins(0,0,0,0)
+        edit = QLineEdit(str(self.cfg["folders"].get(key,"")))
+        btn = QPushButton("Browse")
+        def browse():
+            if is_file:
+                path, _ = QFileDialog.getOpenFileName(self,"Choose file","", "Images (*.png *.jpg *.jpeg *.webp);;All files (*.*)")
+            else:
+                path = QFileDialog.getExistingDirectory(self,"Choose folder",absolute_path(edit.text()))
+            if path:
+                edit.setText(path)
+        btn.clicked.connect(browse)
+        h.addWidget(edit,1); h.addWidget(btn)
+        form.addRow(label,row)
+        return edit
+
+    def _folders_tab(self):
+        page = QWidget()
+        l = QVBoxLayout(page)
+        f, fl = self.panel("Workspace folders")
+        form = QFormLayout()
+        self.folder_edits = {}
+        for label,key in [
+            ("Raw videos folder","raw"),("Final exports folder","final"),
+            ("Background music folder","music"),("Assets folder (watermark, overlays)","assets")
+        ]:
+            self.folder_edits[key] = self._folder_field(form,label,key)
+        fl.addLayout(form)
+        hint = QLabel("Choose folders on your computer. These locations are saved in config.json and used by later processing phases.")
+        hint.setObjectName("muted"); hint.setWordWrap(True)
+        fl.addWidget(hint)
+        l.addWidget(f)
+        f2, f2l = self.panel("Internal working folders")
+        f2l.addWidget(QLabel("Processing, Published, Failed and Logs folders are managed inside this project directory."))
+        l.addWidget(f2)
+        save = QPushButton("Save folder settings")
+        save.clicked.connect(self.save_folder_settings)
+        l.addWidget(save,alignment=Qt.AlignmentFlag.AlignRight)
+        l.addStretch()
+        self.tabs.addTab(page,"Folders")
+
+    def _ai_tab(self):
+        page=QWidget(); l=QVBoxLayout(page)
+        f,fl=self.panel("Ollama connection")
+        form=QFormLayout()
+        self.ollama_url=QLineEdit(self.cfg["ollama"]["base_url"])
+        self.analysis_model=QLineEdit(self.cfg["ollama"]["analysis_model"])
+        self.metadata_model=QLineEdit(self.cfg["ollama"]["metadata_model"])
+        self.decision_model=QLineEdit(self.cfg["ollama"]["decision_model"])
+        form.addRow("Ollama URL",self.ollama_url)
+        form.addRow("Video analysis model",self.analysis_model)
+        form.addRow("Title & description model",self.metadata_model)
+        form.addRow("Editing decision model",self.decision_model)
+        fl.addLayout(form)
+        msg=QLabel("Model names must match models installed in Ollama. Suggested roles: a vision-capable model for frame analysis and a text model for metadata and editing decisions.")
+        msg.setObjectName("muted"); msg.setWordWrap(True); fl.addWidget(msg)
+        l.addWidget(f)
+        save=QPushButton("Save AI settings"); save.clicked.connect(self.save_ai_settings)
+        l.addWidget(save,alignment=Qt.AlignmentFlag.AlignRight); l.addStretch()
+        self.tabs.addTab(page,"AI Models")
+
+    def _workflow_tab(self):
+        page=QWidget(); l=QVBoxLayout(page)
+        f,fl=self.panel("Video and branding defaults")
+        form=QFormLayout()
+        self.ratio=QComboBox(); self.ratio.addItems(["9:16","1:1","16:9"])
+        self.ratio.setCurrentText(self.cfg["video"]["target_aspect_ratio"])
+        self.duration=QSpinBox(); self.duration.setRange(1,600); self.duration.setValue(self.cfg["video"]["max_duration_seconds"])
+        self.watermark_pos=QComboBox(); self.watermark_pos.addItems(["bottom-right","bottom-left","top-right","top-left","center"])
+        self.watermark_pos.setCurrentText(self.cfg["video"]["watermark_position"])
+        self.opacity=QDoubleSpinBox(); self.opacity.setRange(0.05,1.0); self.opacity.setSingleStep(.05); self.opacity.setValue(self.cfg["video"]["watermark_opacity"])
+        self.music_volume=QDoubleSpinBox(); self.music_volume.setRange(0,1); self.music_volume.setSingleStep(.05); self.music_volume.setValue(self.cfg["music"]["default_music_volume"])
+        self.auto_music=QCheckBox("Let AI choose a suitable track from my music folder")
+        self.auto_music.setChecked(self.cfg["music"]["auto_select"])
+        form.addRow("Target aspect ratio",self.ratio)
+        form.addRow("Maximum duration (seconds)",self.duration)
+        form.addRow("Watermark position",self.watermark_pos)
+        form.addRow("Watermark opacity",self.opacity)
+        form.addRow("Background music volume",self.music_volume)
+        form.addRow("",self.auto_music)
+        fl.addLayout(form); l.addWidget(f)
+        save=QPushButton("Save workflow settings"); save.clicked.connect(self.save_workflow_settings)
+        l.addWidget(save,alignment=Qt.AlignmentFlag.AlignRight); l.addStretch()
+        self.tabs.addTab(page,"Basic Settings")
+
+    def _publishing_tab(self):
+        page=QWidget(); l=QVBoxLayout(page)
+        f,fl=self.panel("YouTube publishing defaults")
+        form=QFormLayout()
+        self.visibility=QComboBox(); self.visibility.addItems(["public","unlisted","private"])
+        self.visibility.setCurrentText(self.cfg["youtube"]["visibility"])
+        self.kids=QCheckBox("This channel's uploads are made for kids")
+        self.kids.setChecked(self.cfg["youtube"]["made_for_kids"])
+        self.category=QLineEdit(self.cfg["youtube"]["category"])
+        form.addRow("Default visibility",self.visibility)
+        form.addRow("YouTube category ID",self.category)
+        form.addRow("",self.kids)
+        fl.addLayout(form)
+        warning=QLabel("Public is selected as requested. Later phases will add OAuth consent and an upload preview. The application will not publish until YouTube authentication is configured.")
+        warning.setObjectName("muted"); warning.setWordWrap(True); fl.addWidget(warning)
+        l.addWidget(f)
+        save=QPushButton("Save publishing settings"); save.clicked.connect(self.save_publishing_settings)
+        l.addWidget(save,alignment=Qt.AlignmentFlag.AlignRight); l.addStretch()
+        self.tabs.addTab(page,"YouTube")
+
+    def _cleanup_tab(self):
+        page=QWidget(); l=QVBoxLayout(page)
+        f,fl=self.panel("After successful YouTube upload")
+        self.delete_raw=QCheckBox("Delete raw source video")
+        self.delete_raw.setChecked(self.cfg["cleanup"]["delete_raw_after_verified_upload"])
+        self.delete_final=QCheckBox("Delete final edited export")
+        self.delete_final.setChecked(self.cfg["cleanup"]["delete_final_after_verified_upload"])
+        self.require_confirm=QCheckBox("Ask for confirmation before deleting files")
+        self.require_confirm.setChecked(self.cfg["cleanup"]["require_confirmation"])
+        self.recycle=QCheckBox("Use Recycle Bin where supported (recommended)")
+        self.recycle.setChecked(self.cfg["cleanup"]["use_recycle_bin_when_supported"])
+        self.manifest=QCheckBox("Keep upload history and fingerprints after deleting videos")
+        self.manifest.setChecked(self.cfg["cleanup"]["keep_upload_manifest"])
+        for w in [self.delete_raw,self.delete_final,self.require_confirm,self.recycle,self.manifest]:
+            fl.addWidget(w)
+        safety=QLabel("Safety rule: files must never be deleted just because an upload was attempted. Cleanup is permitted only after YouTube confirms the uploaded video ID and the local database successfully records the public URL. The source fingerprint remains in the database to prevent duplicate uploads.")
+        safety.setWordWrap(True); safety.setObjectName("muted"); fl.addWidget(safety)
+        l.addWidget(f)
+        save=QPushButton("Save cleanup settings"); save.clicked.connect(self.save_cleanup_settings)
+        l.addWidget(save,alignment=Qt.AlignmentFlag.AlignRight); l.addStretch()
+        self.tabs.addTab(page,"Cleanup")
+
+    def save_folder_settings(self):
+        for key,edit in self.folder_edits.items():
+            self.cfg["folders"][key]=edit.text().strip()
+        save_config(self.cfg)
+        QMessageBox.information(self,"Saved","Folder settings saved.")
+
+    def save_ai_settings(self):
+        self.cfg["ollama"].update({
+            "base_url":self.ollama_url.text().strip(),
+            "analysis_model":self.analysis_model.text().strip(),
+            "metadata_model":self.metadata_model.text().strip(),
+            "decision_model":self.decision_model.text().strip()
+        })
+        save_config(self.cfg); QMessageBox.information(self,"Saved","Ollama settings saved.")
+
+    def save_workflow_settings(self):
+        self.cfg["video"].update({
+            "target_aspect_ratio":self.ratio.currentText(),
+            "max_duration_seconds":self.duration.value(),
+            "watermark_position":self.watermark_pos.currentText(),
+            "watermark_opacity":self.opacity.value()
+        })
+        self.cfg["music"].update({"auto_select":self.auto_music.isChecked(),"default_music_volume":self.music_volume.value()})
+        save_config(self.cfg); QMessageBox.information(self,"Saved","Basic settings saved.")
+
+    def save_publishing_settings(self):
+        self.cfg["youtube"].update({
+            "visibility":self.visibility.currentText(),
+            "category":self.category.text().strip(),
+            "made_for_kids":self.kids.isChecked()
+        })
+        save_config(self.cfg); QMessageBox.information(self,"Saved","YouTube settings saved.")
+
+    def save_cleanup_settings(self):
+        self.cfg["cleanup"].update({
+            "delete_raw_after_verified_upload":self.delete_raw.isChecked(),
+            "delete_final_after_verified_upload":self.delete_final.isChecked(),
+            "require_confirmation":self.require_confirm.isChecked(),
+            "use_recycle_bin_when_supported":self.recycle.isChecked(),
+            "keep_upload_manifest":self.manifest.isChecked()
+        })
+        save_config(self.cfg); QMessageBox.information(self,"Saved","Cleanup settings saved.")
+
+    def scan_folder(self):
+        try:
+            raw=absolute_path(self.cfg["folders"]["raw"])
+            videos=scan_videos(raw)
+            added=0
+            for video in videos:
+                fingerprint=sha256_file(video)
+                if self.db.add_video(video,fingerprint):
+                    added+=1
+            self.refresh_jobs()
+            QMessageBox.information(self,"Scan complete",f"Found {len(videos)} video(s). Added {added} new unique video(s).\nDuplicates are skipped using SHA-256 fingerprints.")
+        except Exception as e:
+            QMessageBox.critical(self,"Scan failed",str(e))
+
+    def refresh_jobs(self):
+        jobs=self.db.list_jobs()
+        counts=self.db.count_by_status()
+        self.total_card.value_label.setText(str(len(jobs)))
+        self.queued_card.value_label.setText(str(counts.get("queued",0)))
+        self.published_card.value_label.setText(str(counts.get("published",0)))
+        self.failed_card.value_label.setText(str(counts.get("failed",0)))
+        self.table.setRowCount(len(jobs))
+        for r,j in enumerate(jobs):
+            vals=[j["id"],j["filename"],j["status"],"Yes" if j["upload_verified"] else "No",j["updated_at"]]
+            for c,val in enumerate(vals):
+                self.table.setItem(r,c,QTableWidgetItem(str(val or "")))
+
+def run_app():
+    app=QApplication(sys.argv)
+    win=Dashboard()
+    win.show()
+    sys.exit(app.exec())

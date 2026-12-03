@@ -1,0 +1,71 @@
+import sqlite3
+from pathlib import Path
+from datetime import datetime, timezone
+
+class JobDatabase:
+    def __init__(self, db_path: Path):
+        self.db_path = Path(db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._init_db()
+
+    def connect(self):
+        con = sqlite3.connect(self.db_path)
+        con.row_factory = sqlite3.Row
+        return con
+
+    def _init_db(self):
+        with self.connect() as con:
+            con.execute("""
+                CREATE TABLE IF NOT EXISTS jobs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    source_path TEXT NOT NULL,
+                    filename TEXT NOT NULL,
+                    content_hash TEXT UNIQUE,
+                    status TEXT NOT NULL DEFAULT 'queued',
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    final_path TEXT,
+                    youtube_video_id TEXT,
+                    youtube_url TEXT,
+                    upload_verified INTEGER NOT NULL DEFAULT 0,
+                    raw_deleted INTEGER NOT NULL DEFAULT 0,
+                    final_deleted INTEGER NOT NULL DEFAULT 0,
+                    notes TEXT
+                )
+            """)
+            con.execute("CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status)")
+
+    def add_video(self, path: Path, content_hash: str):
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as con:
+            cur = con.execute("""
+                INSERT OR IGNORE INTO jobs
+                (source_path, filename, content_hash, status, created_at, updated_at)
+                VALUES (?, ?, ?, 'queued', ?, ?)
+            """, (str(path.resolve()), path.name, content_hash, now, now))
+            return cur.rowcount > 0
+
+    def list_jobs(self):
+        with self.connect() as con:
+            return con.execute("SELECT * FROM jobs ORDER BY id DESC").fetchall()
+
+    def count_by_status(self):
+        with self.connect() as con:
+            rows = con.execute("SELECT status, COUNT(*) AS n FROM jobs GROUP BY status").fetchall()
+        return {r["status"]: r["n"] for r in rows}
+
+    def update_status(self, job_id, status, notes=None):
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as con:
+            con.execute("""
+                UPDATE jobs SET status=?, updated_at=?, notes=COALESCE(?, notes) WHERE id=?
+            """, (status, now, notes, job_id))
+
+    def record_verified_upload(self, job_id, video_id, url, final_path=None):
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as con:
+            con.execute("""
+                UPDATE jobs SET status='published', upload_verified=1,
+                youtube_video_id=?, youtube_url=?, final_path=COALESCE(?, final_path),
+                updated_at=? WHERE id=?
+            """, (video_id, url, final_path, now, job_id))
