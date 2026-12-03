@@ -170,11 +170,30 @@ class TestEditingPlannerAndPersistence(unittest.TestCase):
             client.chat.side_effect = [json.dumps(_sample_plan(editing_required=False))]
             planner.generate_plan(job_id)
             self.assertEqual(client.chat.call_args.kwargs.get("think"), False)
+            self.assertEqual(client.chat.call_args.kwargs.get("response_format"), "json")
+            self.assertEqual(client.chat.call_args.kwargs.get("options"), {"num_ctx": 8192})
             db2 = JobDatabase(t / "autouploader.sqlite3")
             reloaded = db2.get_job(job_id)
             self.assertEqual(reloaded["editing_plan_status"], "PLAN_READY")
             self.assertIsNotNone(reloaded["editing_plan_json"])
             self.assertEqual(reloaded["analysis_status"], "ANALYSIS_COMPLETED")
+
+            # 3. Invalid JSON followed by successful repair
+            client.chat.side_effect = [
+                "{bad json",
+                json.dumps(_sample_plan(editing_required=False)),
+            ]
+            rep = planner.generate_plan(job_id)
+            self.assertFalse(rep["editing_required"])
+            self.assertEqual(db.get_job(job_id)["editing_plan_status"], "PLAN_READY")
+
+            # 4. Invalid JSON followed by failed repair -> PLAN_FAILED, no PLAN_READY
+            client.chat.side_effect = ["{bad1", "{bad2"]
+            with self.assertRaises(EditingPlanError):
+                planner.generate_plan(job_id)
+            failed_rep = db.get_job(job_id)
+            self.assertEqual(failed_rep["editing_plan_status"], "PLAN_FAILED")
+            self.assertIsNone(failed_rep["editing_plan_json"])
 
     def test_ollama_think_false_and_empty_content_with_thinking(self):
         from unittest.mock import patch

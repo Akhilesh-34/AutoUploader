@@ -43,12 +43,14 @@ DEFAULT_CONFIG = {
         "metadata_model": "qwen3.5:4b",
         "decision_model": "qwen3.5:4b",
         "request_timeout_seconds": 180,
+        "num_ctx": 8192,
     },
     "analysis": {
         "frame_interval_seconds": 5,
         "max_frames": 20,
-        "max_frame_dimension": 1024,
-        "batch_size": 10,
+        "max_frame_dimension": 768,
+        "max_frames_per_request": 3,
+        "batch_size": 3,
         "auto_analyze_on_scan": False,
     },
     "video": {
@@ -688,8 +690,21 @@ class Dashboard(QMainWindow):
             self.analysis_model.setText(selected)
         self._run_ollama_check("verify")
 
+    def _is_ollama_generation_running(self) -> bool:
+        return bool(
+            (self._analysis_worker and self._analysis_worker.isRunning())
+            or (self._editing_worker and self._editing_worker.isRunning())
+        )
+
     def _set_analysis_buttons_enabled(self, enabled: bool):
-        for b in (self.btn_analyze_selected, self.btn_analyze_pending, self.btn_retry_failed):
+        for b in (
+            self.btn_analyze_selected,
+            self.btn_analyze_pending,
+            self.btn_retry_failed,
+            self.btn_gen_plan,
+            self.btn_gen_pending_plans,
+            self.btn_retry_plans,
+        ):
             b.setEnabled(enabled)
 
     def _start_analysis_jobs(self, job_ids: list):
@@ -697,8 +712,8 @@ class Dashboard(QMainWindow):
         if not to_run:
             QMessageBox.information(self, "Analysis", "No eligible jobs to analyse (or already running).")
             return
-        if self._analysis_worker and self._analysis_worker.isRunning():
-            QMessageBox.information(self, "Analysis", "An analysis batch is already running.")
+        if self._is_ollama_generation_running():
+            QMessageBox.information(self, "Ollama busy", "An Ollama generation job is already running.")
             return
         self._active_analysis_jobs.update(to_run)
         self._set_analysis_buttons_enabled(False)
@@ -747,16 +762,15 @@ class Dashboard(QMainWindow):
         dlg.exec()
 
     def _set_editing_buttons_enabled(self, enabled: bool):
-        for b in (self.btn_gen_plan, self.btn_gen_pending_plans, self.btn_retry_plans):
-            b.setEnabled(enabled)
+        self._set_analysis_buttons_enabled(enabled)
 
     def _start_editing_jobs(self, job_ids: list):
         to_run = [jid for jid in job_ids if jid not in self._active_editing_jobs]
         if not to_run:
             QMessageBox.information(self, "AI Editing", "No eligible jobs to plan (or already running).")
             return
-        if self._editing_worker and self._editing_worker.isRunning():
-            QMessageBox.information(self, "AI Editing", "An editing-plan batch is already running.")
+        if self._is_ollama_generation_running():
+            QMessageBox.information(self, "Ollama busy", "An Ollama generation job is already running.")
             return
         self._active_editing_jobs.update(to_run)
         self._set_editing_buttons_enabled(False)

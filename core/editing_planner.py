@@ -197,7 +197,8 @@ class EditingPlanner:
             raise EditingPlanError(f"Job {job_id} does not have a completed Phase 2 analysis.")
 
         decision_model = self.cfg.get("ollama", {}).get("decision_model", "qwen3.5:4b")
-        timeout = int(self.cfg.get("ollama", {}).get("request_timeout_seconds", 180))
+        timeout = int(self.cfg.get("ollama", {}).get("request_timeout_seconds", 600))
+        num_ctx = int(self.cfg.get("ollama", {}).get("num_ctx", 8192))
 
         try:
             self.db.reset_editing_plan_for_retry(job_id, decision_model=decision_model)
@@ -206,19 +207,61 @@ class EditingPlanner:
 
             prompt = self._build_prompt(job)
             raw_response = self.client.chat(
-                model=decision_model, prompt=prompt, timeout=timeout, think=False
+                model=decision_model,
+                prompt=prompt,
+                timeout=timeout,
+                think=False,
+                options={"num_ctx": num_ctx},
+                response_format="json",
             )
             self.db.update_editing_plan_state(
                 job_id, "PLANNING", editing_plan_raw_response=raw_response
             )
 
-            cleaned = _strip_code_fences(raw_response)
-            try:
-                parsed = json.loads(cleaned)
-            except json.JSONDecodeError as exc:
-                raise EditingPlanError(f"Invalid JSON from decision model: {exc}") from exc
+            def _parse_and_validate(text: str) -> Dict[str, Any]:
+                cleaned = _strip_code_fences(text)
+                parsed_obj = json.loads(cleaned)
+                return validate_editing_plan(parsed_obj, video_duration=job["video_duration"])
 
-            validated = validate_editing_plan(parsed, video_duration=job["video_duration"])
+            try:
+                validated = _parse_and_validate(raw_response)
+            except (json.JSONDecodeError, EditingPlanError) as first_err:
+                logger.warning(
+                    "Initial editing plan invalid for job %s (%s). Attempting one repair request.",
+                    job_id,
+                    first_err,
+                )
+                repair_prompt = (
+                    "The previous editing plan response was invalid JSON or failed schema validation.\n"
+                    f"Error: {first_err}\n"
+                    f"Required top-level JSON keys: {REQUIRED_PLAN_KEYS}\n"
+                    f"Required keys per recommended_actions item: {REQUIRED_ACTION_KEYS}\n"
+                    f"Allowed action_type values: {sorted(ALLOWED_ACTION_TYPES)}\n"
+                    "Return valid JSON only matching the schema.\n\n"
+                    f"Original malformed response:\n{raw_response[:4000]}"
+                )
+                repaired_response = self.client.chat(
+                    model=decision_model,
+                    prompt=repair_prompt,
+                    timeout=timeout,
+                    think=False,
+                    options={"num_ctx": num_ctx},
+                    response_format="json",
+                )
+                combined_raw = json.dumps(
+                    {"original_response": raw_response, "repaired_response": repaired_response},
+                    indent=2,
+                )
+                self.db.update_editing_plan_state(
+                    job_id, "PLANNING", editing_plan_raw_response=combined_raw
+                )
+                try:
+                    validated = _parse_and_validate(repaired_response)
+                except (json.JSONDecodeError, EditingPlanError) as second_err:
+                    raise EditingPlanError(
+                        f"Editing plan invalid after repair attempt: {second_err}"
+                    ) from second_err
+
             self.db.save_editing_plan(
                 job_id=job_id,
                 editing_plan_json=json.dumps(validated, indent=2),

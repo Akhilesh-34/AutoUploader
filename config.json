@@ -1,7 +1,7 @@
 {
   "folders": {
     "raw": "D:/Test/Raw",
-    "final": "storage/final",
+    "final": "D:/Z_ AA/Z_Edits/After Action/Final",
     "music": "storage/music",
     "assets": "storage/assets",
     "processing": "storage/processing",
@@ -19,13 +19,15 @@
     "analysis_model": "llava:13b",
     "metadata_model": "qwen3.5:4b",
     "decision_model": "qwen3.5:4b",
-    "request_timeout_seconds": 600
+    "request_timeout_seconds": 600,
+    "num_ctx": 8192
   },
   "analysis": {
     "frame_interval_seconds": 5,
     "max_frames": 20,
-    "max_frame_dimension": 1024,
-    "batch_size": 10,
+    "max_frame_dimension": 768,
+    "max_frames_per_request": 3,
+    "batch_size": 3,
     "auto_analyze_on_scan": false
   },
   "video": {

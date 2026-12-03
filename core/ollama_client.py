@@ -55,7 +55,10 @@ class OllamaClient:
                 body = exc.read().decode("utf-8", errors="replace")[:300]
             except Exception:
                 pass
-            raise OllamaError(f"Ollama HTTP {exc.code} on {endpoint}: {body or exc.reason}") from exc
+            msg = f"Ollama HTTP {exc.code} on {endpoint}: {body or exc.reason}"
+            if "context" in msg.lower() and ("exceed" in msg.lower() or "size" in msg.lower()):
+                msg += " (Hint: reduce analysis.max_frames_per_request / max_frame_dimension or increase ollama.num_ctx.)"
+            raise OllamaError(msg) from exc
         except urllib.error.URLError as exc:
             raise OllamaError(f"Cannot connect to Ollama at {self.base_url}: {exc.reason}") from exc
         except TimeoutError as exc:
@@ -201,6 +204,8 @@ class OllamaClient:
         image_paths: List[Path],
         timeout: Optional[int] = None,
         think: Optional[bool] = None,
+        options: Optional[Dict[str, Any]] = None,
+        response_format: Optional[Any] = None,
     ) -> str:
         """Send a prompt and image files to Ollama's /api/chat endpoint."""
         encoded_images: List[str] = []
@@ -209,11 +214,13 @@ class OllamaClient:
             encoded_images.append(base64.b64encode(raw_bytes).decode("ascii"))
 
         logger.info(
-            "Sending %d image(s) to Ollama model '%s' (prompt %d chars, think=%s)",
+            "Sending %d image(s) to Ollama model '%s' (prompt %d chars, think=%s, format=%s, options=%s)",
             len(encoded_images),
             model,
             len(prompt),
             think,
+            response_format,
+            options,
         )
         payload: Dict[str, Any] = {
             "model": model,
@@ -228,6 +235,10 @@ class OllamaClient:
         }
         if think is not None:
             payload["think"] = think
+        if options:
+            payload["options"] = options
+        if response_format is not None:
+            payload["format"] = response_format
 
         data = self._request("POST", "/api/chat", payload=payload, timeout=timeout)
         if data.get("error"):
@@ -262,8 +273,16 @@ class OllamaClient:
         prompt: str,
         timeout: Optional[int] = None,
         think: Optional[bool] = None,
+        options: Optional[Dict[str, Any]] = None,
+        response_format: Optional[Any] = None,
     ) -> str:
         """Send a text-only prompt to Ollama's /api/chat endpoint."""
         return self.chat_with_images(
-            model=model, prompt=prompt, image_paths=[], timeout=timeout, think=think
+            model=model,
+            prompt=prompt,
+            image_paths=[],
+            timeout=timeout,
+            think=think,
+            options=options,
+            response_format=response_format,
         )

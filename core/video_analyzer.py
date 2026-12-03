@@ -108,12 +108,13 @@ class VideoAnalyzer:
 
         video_path = Path(job["source_path"])
         analysis_model = self.cfg.get("ollama", {}).get("analysis_model", "llava")
+        num_ctx = int(self.cfg.get("ollama", {}).get("num_ctx", 8192))
         analysis_cfg = self.cfg.get("analysis", {})
         interval = float(analysis_cfg.get("frame_interval_seconds", 5))
         max_frames = int(analysis_cfg.get("max_frames", 20))
-        max_dim = int(analysis_cfg.get("max_frame_dimension", 1024))
-        batch_size = max(1, int(analysis_cfg.get("batch_size", 10)))
-        timeout = int(self.cfg.get("ollama", {}).get("request_timeout_seconds", 120))
+        max_dim = int(analysis_cfg.get("max_frame_dimension", 768))
+        max_per_req = max(1, int(analysis_cfg.get("max_frames_per_request", analysis_cfg.get("batch_size", 3))))
+        timeout = int(self.cfg.get("ollama", {}).get("request_timeout_seconds", 600))
 
         frames_dir = self._processing_dir(job_id)
 
@@ -155,18 +156,28 @@ class VideoAnalyzer:
                 progress_cb(job_id, "ANALYSING", f"Analysing {len(frame_paths)} frame(s) with {analysis_model}...")
             self.db.update_analysis_state(job_id, "ANALYSING")
 
-            # Sample evenly across all extracted frames if count exceeds batch_size
-            if len(frame_paths) > batch_size:
-                if batch_size == 1:
+            # Sample evenly across all extracted frames (beginning, middle, end)
+            if len(frame_paths) > max_per_req:
+                if max_per_req == 1:
                     indices = [0]
                 else:
-                    step = (len(frame_paths) - 1) / (batch_size - 1)
-                    indices = [round(i * step) for i in range(batch_size)]
+                    step = (len(frame_paths) - 1) / (max_per_req - 1)
+                    indices = [round(i * step) for i in range(max_per_req)]
                 selected_frames = [frame_paths[i] for i in indices]
                 selected_ts = [timestamps[i] for i in indices]
             else:
                 selected_frames = frame_paths
                 selected_ts = timestamps
+
+            logger.info(
+                "Job %s: sending %d/%d frame(s) (max_dim=%d, num_ctx=%d) to '%s'",
+                job_id,
+                len(selected_frames),
+                len(frame_paths),
+                max_dim,
+                num_ctx,
+                analysis_model,
+            )
             ts_note = ", ".join(f"{t:.2f}s" for t in selected_ts)
             prompt = (
                 f"{ANALYSIS_PROMPT}\n\n"
@@ -181,6 +192,7 @@ class VideoAnalyzer:
                 prompt=prompt,
                 image_paths=selected_frames,
                 timeout=timeout,
+                options={"num_ctx": num_ctx},
             )
             self.db.update_analysis_state(
                 job_id,
