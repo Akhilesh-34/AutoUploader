@@ -20,6 +20,7 @@ from core.scanner import scan_videos, sha256_file
 from core.ollama_client import OllamaClient
 from app.analysis_ui import AnalysisReportDialog, OllamaCheckWorker, VideoAnalysisWorker
 from app.editing_ui import EditingPlanDialog, EditingPlanWorker, RenderReportDialog, RenderWorker
+from app.resolve_ui import ResolveTab
 from core.resolve_integration.otio_exporter import OTIOExportError, export_otio_timeline
 from core.resolve_integration.resolve_bridge_client import get_bridge_status, write_canary_script
 from core.resolve_integration.resolve_detector import detect_resolve
@@ -192,6 +193,7 @@ class Dashboard(QMainWindow):
         self._ai_analysis_tab()
         self._ai_editing_tab()
         self._resolve_tab()
+        self.tabs.addTab(ResolveTab(ROOT, self), "DaVinci Resolve")
         self._folders_tab()
         self._ai_tab()
         self._workflow_tab()
