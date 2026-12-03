@@ -1,13 +1,18 @@
 {
   "folders": {
-    "raw": "D:/Test/Raw",
+    "raw": "storage/input",
     "final": "storage/final",
     "music": "storage/music",
     "assets": "storage/assets",
     "processing": "storage/processing",
     "published": "storage/published",
     "failed": "storage/failed",
+    "render_tests": "storage/render_tests",
     "recursive_scan": false
+  },
+  "ffmpeg": {
+    "ffmpeg_path": "",
+    "ffprobe_path": ""
   },
   "ollama": {
     "base_url": "http://localhost:11434",
