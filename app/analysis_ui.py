@@ -104,6 +104,14 @@ class AnalysisReportDialog(QDialog):
         status = job["analysis_status"] or "PENDING"
         err = job["analysis_error"] or ""
 
+        video_info = (
+            f"Duration: {job['video_duration'] or 'N/A'}s | "
+            f"Resolution: {job['resolution'] or 'N/A'} | "
+            f"FPS: {job['frame_rate'] or 'N/A'} | "
+            f"Frames: {job['extracted_frame_count'] or 0} | "
+            f"Model: {job['selected_ai_model'] or 'N/A'}"
+        )
+
         parsed: Dict[str, Any] = {}
         if raw_json:
             try:
