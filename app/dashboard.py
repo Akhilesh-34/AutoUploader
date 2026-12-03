@@ -16,22 +16,80 @@ sys.path.insert(0, str(ROOT))
 from database.db import JobDatabase
 from core.scanner import scan_videos, sha256_file
 
+DEFAULT_CONFIG = {
+    "folders": {
+        "raw": "storage/input",
+        "final": "storage/final",
+        "music": "storage/music",
+        "assets": "storage/assets",
+        "processing": "storage/processing",
+        "published": "storage/published",
+        "failed": "storage/failed",
+        "recursive_scan": False,
+    },
+    "ollama": {
+        "base_url": "http://localhost:11434",
+        "analysis_model": "llava",
+        "metadata_model": "qwen2.5:7b",
+        "decision_model": "qwen2.5:7b",
+    },
+    "video": {
+        "target_aspect_ratio": "9:16",
+        "max_duration_seconds": 180,
+        "watermark_filename": "watermark.png",
+        "watermark_position": "bottom-right",
+        "watermark_opacity": 0.85,
+    },
+    "music": {
+        "auto_select": True,
+        "default_music_volume": 0.18,
+        "avoid_reusing_track_until_exhausted": True,
+    },
+    "youtube": {
+        "visibility": "public",
+        "category": "22",
+        "made_for_kids": False,
+    },
+    "cleanup": {
+        "delete_raw_after_verified_upload": True,
+        "delete_final_after_verified_upload": True,
+        "require_confirmation": True,
+        "use_recycle_bin_when_supported": True,
+        "keep_upload_manifest": True,
+    },
+}
+
 def load_config():
-    return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    cfg = json.loads(json.dumps(DEFAULT_CONFIG))
+    if CONFIG_PATH.exists():
+        try:
+            loaded = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                for section, values in loaded.items():
+                    if isinstance(values, dict) and isinstance(cfg.get(section), dict):
+                        cfg[section].update(values)
+                    else:
+                        cfg[section] = values
+        except (OSError, json.JSONDecodeError):
+            pass
+    return cfg
 
 def save_config(cfg):
     CONFIG_PATH.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
 
 def absolute_path(value):
-    p = Path(value).expanduser()
+    text = str(value or "").strip()
+    if not text:
+        return str(ROOT)
+    p = Path(text).expanduser()
     return str((ROOT / p).resolve()) if not p.is_absolute() else str(p.resolve())
 
 class Dashboard(QMainWindow):
     def __init__(self):
         super().__init__()
         self.cfg = load_config()
-        self.db = JobDatabase(ROOT / "database" / "autotransform.sqlite3")
-        self.setWindowTitle("AutoTransform")
+        self.db = JobDatabase(ROOT / "database" / "autouploader.sqlite3")
+        self.setWindowTitle("AutoUploader")
         self.resize(1180, 790)
         self.setMinimumSize(980, 650)
         self.setStyleSheet("""
@@ -63,9 +121,9 @@ class Dashboard(QMainWindow):
 
         head = QHBoxLayout()
         title_box = QVBoxLayout()
-        title = QLabel("AutoTransform")
+        title = QLabel("AutoUploader")
         title.setObjectName("brand")
-        sub = QLabel("AI-powered transformation video workflow")
+        sub = QLabel("AI-powered video transformation and YouTube publishing workflow")
         sub.setObjectName("muted")
         title_box.addWidget(title)
         title_box.addWidget(sub)
@@ -165,6 +223,9 @@ class Dashboard(QMainWindow):
         ]:
             self.folder_edits[key] = self._folder_field(form,label,key)
         fl.addLayout(form)
+        self.recursive_scan = QCheckBox("Scan subfolders recursively")
+        self.recursive_scan.setChecked(bool(self.cfg["folders"].get("recursive_scan", False)))
+        fl.addWidget(self.recursive_scan)
         hint = QLabel("Choose folders on your computer. These locations are saved in config.json and used by later processing phases.")
         hint.setObjectName("muted"); hint.setWordWrap(True)
         fl.addWidget(hint)
@@ -265,10 +326,15 @@ class Dashboard(QMainWindow):
         self.tabs.addTab(page,"Cleanup")
 
     def save_folder_settings(self):
-        for key,edit in self.folder_edits.items():
-            self.cfg["folders"][key]=edit.text().strip()
+        for key, edit in self.folder_edits.items():
+            val = edit.text().strip()
+            if not val:
+                QMessageBox.warning(self, "Invalid folder", f"The '{key}' folder path cannot be empty.")
+                return
+            self.cfg["folders"][key] = val
+        self.cfg["folders"]["recursive_scan"] = self.recursive_scan.isChecked()
         save_config(self.cfg)
-        QMessageBox.information(self,"Saved","Folder settings saved.")
+        QMessageBox.information(self, "Saved", "Folder settings saved.")
 
     def save_ai_settings(self):
         self.cfg["ollama"].update({
@@ -309,8 +375,9 @@ class Dashboard(QMainWindow):
 
     def scan_folder(self):
         try:
-            raw=absolute_path(self.cfg["folders"]["raw"])
-            videos=scan_videos(raw)
+            raw = absolute_path(self.cfg["folders"]["raw"])
+            recursive = bool(self.cfg["folders"].get("recursive_scan", False))
+            videos = scan_videos(raw, recursive=recursive)
             added=0
             for video in videos:
                 fingerprint=sha256_file(video)

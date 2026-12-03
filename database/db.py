@@ -1,3 +1,4 @@
+import shutil
 import sqlite3
 from pathlib import Path
 from datetime import datetime, timezone
@@ -6,7 +7,13 @@ class JobDatabase:
     def __init__(self, db_path: Path):
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._migrate_legacy_db()
         self._init_db()
+
+    def _migrate_legacy_db(self):
+        legacy_path = self.db_path.parent / "autotransform.sqlite3"
+        if not self.db_path.exists() and legacy_path.exists():
+            shutil.copy2(legacy_path, self.db_path)
 
     def connect(self):
         con = sqlite3.connect(self.db_path)

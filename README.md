@@ -1,6 +1,6 @@
-# AutoTransform — Updated Phase 1
+# AutoUploader — Phase 1.1
 
-Windows desktop starter application for an AI-assisted transformation-video workflow.
+Windows desktop application for an AI-assisted video transformation and YouTube publishing workflow.
 
 ## Phase 1 features
 
