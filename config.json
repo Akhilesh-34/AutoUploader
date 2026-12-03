@@ -16,7 +16,7 @@
   },
   "ollama": {
     "base_url": "http://localhost:11434",
-    "analysis_model": "llava:13b",
+    "analysis_model": "qwen2.5vl:7b",
     "metadata_model": "qwen3.5:4b",
     "decision_model": "qwen3.5:4b",
     "request_timeout_seconds": 600,
