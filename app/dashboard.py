@@ -20,6 +20,9 @@ from core.scanner import scan_videos, sha256_file
 from core.ollama_client import OllamaClient
 from app.analysis_ui import AnalysisReportDialog, OllamaCheckWorker, VideoAnalysisWorker
 from app.editing_ui import EditingPlanDialog, EditingPlanWorker, RenderReportDialog, RenderWorker
+from core.resolve_integration.otio_exporter import OTIOExportError, export_otio_timeline
+from core.resolve_integration.resolve_bridge_client import get_bridge_status, write_canary_script
+from core.resolve_integration.resolve_detector import detect_resolve
 
 DEFAULT_CONFIG = {
     "folders": {
@@ -188,6 +191,7 @@ class Dashboard(QMainWindow):
         self._dashboard_tab()
         self._ai_analysis_tab()
         self._ai_editing_tab()
+        self._resolve_tab()
         self._folders_tab()
         self._ai_tab()
         self._workflow_tab()
@@ -398,6 +402,57 @@ class Dashboard(QMainWindow):
         layout.addWidget(queue_panel, 1)
 
         self.tabs.addTab(page, "AI Editing")
+
+    def _resolve_tab(self):
+        page = QWidget()
+        layout = QVBoxLayout(page)
+
+        det_panel, det_layout = self.panel("DaVinci Resolve 21.0 Free Detection & Bridge")
+        info = detect_resolve()
+        bridge = get_bridge_status()
+        status_txt = (
+            f"Installed: {'Yes' if info['installed'] else 'No'} | "
+            f"Edition: {info['edition'] or 'Unknown'} | "
+            f"Version: {info['version'] or 'Unconfirmed'} | "
+            f"Executable: {info['executable_path'] or 'Not found'}"
+        )
+        self.resolve_status_label = QLabel(status_txt)
+        self.resolve_status_label.setWordWrap(True)
+        det_layout.addWidget(self.resolve_status_label)
+
+        self.resolve_bridge_label = QLabel(f"Experimental bridge: {bridge['message']}")
+        self.resolve_bridge_label.setObjectName("muted")
+        self.resolve_bridge_label.setWordWrap(True)
+        det_layout.addWidget(self.resolve_bridge_label)
+        layout.addWidget(det_panel)
+
+        exp_panel, exp_layout = self.panel("OTIO Timeline Handoff (storage/resolve_projects/)")
+        self.resolve_job_combo = QComboBox()
+        exp_layout.addWidget(self.resolve_job_combo)
+
+        btn_row = QHBoxLayout()
+        self.btn_export_otio = QPushButton("Export OTIO Timeline")
+        self.btn_open_resolve_folder = QPushButton("Open Exported Project Folder")
+        self.btn_write_canary = QPushButton("Create Diagnostic Canary Script")
+        self.btn_export_otio.clicked.connect(self.export_selected_otio)
+        self.btn_open_resolve_folder.clicked.connect(self.open_resolve_projects_folder)
+        self.btn_write_canary.clicked.connect(self.create_resolve_canary)
+        for b in (self.btn_export_otio, self.btn_open_resolve_folder, self.btn_write_canary):
+            btn_row.addWidget(b)
+        btn_row.addStretch()
+        exp_layout.addLayout(btn_row)
+
+        instructions = QLabel(
+            "Import instructions: Open DaVinci Resolve 21.0 Free -> create a 9:16 vertical timeline -> "
+            "File > Import > Timeline... -> select the exported .otio file -> verify clip is online and render manually."
+        )
+        instructions.setObjectName("muted")
+        instructions.setWordWrap(True)
+        exp_layout.addWidget(instructions)
+        layout.addWidget(exp_panel)
+        layout.addStretch()
+
+        self.tabs.addTab(page, "Resolve Prototype")
 
     def _folder_field(self, form, label, key, is_file=False):
         row = QWidget()
@@ -909,6 +964,41 @@ class Dashboard(QMainWindow):
         out_dir.mkdir(parents=True, exist_ok=True)
         os.startfile(str(out_dir))
 
+    def export_selected_otio(self):
+        if self.resolve_job_combo.count() == 0:
+            QMessageBox.information(self, "No jobs", "No jobs with an editing plan are available.")
+            return
+        job_id = self.resolve_job_combo.currentData()
+        job = self.db.get_job(job_id)
+        if not job:
+            return
+        base_dir = ROOT / "storage" / "resolve_projects"
+        ffprobe_path = self.cfg.get("ffmpeg", {}).get("ffprobe_path") or None
+        try:
+            res = export_otio_timeline(job, base_dir, ffprobe_path=ffprobe_path, overwrite=True)
+            QMessageBox.information(
+                self,
+                "OTIO Exported",
+                f"Exported timeline to:\n{res['otio_path']}",
+            )
+        except OTIOExportError as exc:
+            QMessageBox.critical(self, "Export failed", str(exc))
+
+    def open_resolve_projects_folder(self):
+        out_dir = ROOT / "storage" / "resolve_projects"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        os.startfile(str(out_dir))
+
+    def create_resolve_canary(self):
+        out_dir = ROOT / "storage" / "resolve_projects"
+        script_path = write_canary_script(out_dir)
+        QMessageBox.information(
+            self,
+            "Canary Script Created",
+            f"Read-only diagnostic canary written to:\n{script_path}\n\n"
+            "Run it inside DaVinci Resolve via Workspace > Scripts.",
+        )
+
     def refresh_jobs(self):
         jobs=self.db.list_jobs()
         counts=self.db.count_by_status()
@@ -942,6 +1032,11 @@ class Dashboard(QMainWindow):
                 vals = [j["id"], j["filename"], p_status, d_model, r_status, p_res]
                 for c, val in enumerate(vals):
                     self.editing_table.setItem(r, c, QTableWidgetItem(str(val or "")))
+            if hasattr(self, "resolve_job_combo"):
+                self.resolve_job_combo.clear()
+                for j in eligible:
+                    if j["editing_plan_json"]:
+                        self.resolve_job_combo.addItem(f"#{j['id']} — {j['filename']}", j["id"])
 
 def run_app():
     app=QApplication(sys.argv)
