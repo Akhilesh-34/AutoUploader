@@ -13,6 +13,18 @@ def _has_callable(obj: Any, method_name: str) -> bool:
     return callable(attr)
 
 
+def _safe_call(obj: Any, method_name: str, *args):
+    if obj is None:
+        return None
+    fn = getattr(obj, method_name, None)
+    if not callable(fn):
+        return None
+    try:
+        return fn(*args)
+    except Exception:
+        return None
+
+
 def inspect_resolve_object(resolve: Any) -> Dict[str, Any]:
     """Safely inspect available DaVinci Resolve scripting API methods without modifying anything."""
     if resolve is None:
@@ -32,12 +44,12 @@ def inspect_resolve_object(resolve: Any) -> Dict[str, Any]:
             "inspected_at": datetime.now(timezone.utc).isoformat(),
         }
 
-    product_name = resolve.GetProductName() if _has_callable(resolve, "GetProductName") else None
-    version = resolve.GetVersionString() if _has_callable(resolve, "GetVersionString") else None
-    pm = resolve.GetProjectManager() if _has_callable(resolve, "GetProjectManager") else None
-    proj = pm.GetCurrentProject() if (pm and _has_callable(pm, "GetCurrentProject")) else None
-    media_pool = proj.GetMediaPool() if (proj and _has_callable(proj, "GetMediaPool")) else None
-    timeline = proj.GetCurrentTimeline() if (proj and _has_callable(proj, "GetCurrentTimeline")) else None
+    product_name = _safe_call(resolve, "GetProductName")
+    version = _safe_call(resolve, "GetVersionString")
+    pm = _safe_call(resolve, "GetProjectManager")
+    proj = _safe_call(pm, "GetCurrentProject") if pm is not None else None
+    media_pool = _safe_call(proj, "GetMediaPool") if proj is not None else None
+    timeline = _safe_call(proj, "GetCurrentTimeline") if proj is not None else None
 
     pm_methods = [m for m in ("CreateProject", "LoadProject", "GetProjectListInCurrentFolder") if _has_callable(pm, m)]
     proj_setting_methods = [m for m in ("GetSetting", "SetSetting") if _has_callable(proj, m)]
@@ -49,8 +61,8 @@ def inspect_resolve_object(resolve: Any) -> Dict[str, Any]:
     capabilities = {
         "project_manager": "SUPPORTED" if pm is not None else "UNSUPPORTED",
         "project_creation": "SUPPORTED" if "CreateProject" in pm_methods else "UNSUPPORTED",
-        "project_settings": "SUPPORTED" if ("SetSetting" in proj_setting_methods or proj is None and pm is not None) else "NOT_YET_VERIFIED",
-        "timeline_import": "SUPPORTED" if "ImportTimelineFromFile" in import_methods else ("NOT_YET_VERIFIED" if proj is None else "UNSUPPORTED"),
+        "project_settings": "SUPPORTED" if "SetSetting" in proj_setting_methods else ("NOT_YET_VERIFIED" if proj is None else "UNSUPPORTED"),
+        "timeline_import": "SUPPORTED" if "ImportTimelineFromFile" in import_methods else ("NOT_YET_VERIFIED" if (proj is None or media_pool is None) else "UNSUPPORTED"),
         "render_configuration": "SUPPORTED" if "SetRenderSettings" in render_cfg_methods else ("NOT_YET_VERIFIED" if proj is None else "UNSUPPORTED"),
         "render_submission": "SUPPORTED" if ("AddRenderJob" in render_sub_methods and "StartRendering" in render_sub_methods) else ("NOT_YET_VERIFIED" if proj is None else "UNSUPPORTED"),
         "render_monitoring": "SUPPORTED" if "IsRenderingInProgress" in render_mon_methods else ("NOT_YET_VERIFIED" if proj is None else "UNSUPPORTED"),

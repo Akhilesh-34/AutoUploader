@@ -6,6 +6,7 @@ from typing import Any, Dict
 from PyQt6.QtWidgets import (
     QComboBox,
     QDoubleSpinBox,
+    QFileDialog,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -69,10 +70,13 @@ class ResolveTab(QWidget):
         btn_row = QHBoxLayout()
         self.btn_diag = QPushButton("Queue Capability Diagnostic")
         self.btn_diag.clicked.connect(self.queue_diagnostic)
+        self.btn_refresh_cap = QPushButton("Refresh Capability Status")
+        self.btn_refresh_cap.clicked.connect(self.refresh_capabilities)
         self.btn_open_resolve = QPushButton("Open Resolve")
         self.btn_open_resolve.setEnabled(bool(self._exe_path))
         self.btn_open_resolve.clicked.connect(self.open_resolve)
         btn_row.addWidget(self.btn_diag)
+        btn_row.addWidget(self.btn_refresh_cap)
         btn_row.addWidget(self.btn_open_resolve)
         btn_row.addStretch()
         conn_l.addLayout(btn_row)
@@ -101,7 +105,22 @@ class ResolveTab(QWidget):
         proj_form.addRow("", self.btn_cfg_proj)
         layout.addWidget(proj_box)
 
-        # 3. Render Testing & Reports
+        # 3. OTIO Import
+        imp_box = QGroupBox("OTIO Timeline Import")
+        imp_form = QFormLayout(imp_box)
+        self.otio_edit = QLineEdit()
+        otio_row = QHBoxLayout()
+        otio_row.addWidget(self.otio_edit, 1)
+        btn_browse_otio = QPushButton("Browse")
+        btn_browse_otio.clicked.connect(self.browse_otio)
+        otio_row.addWidget(btn_browse_otio)
+        imp_form.addRow("OTIO file", otio_row)
+        self.btn_import_otio = QPushButton("Queue OTIO Import")
+        self.btn_import_otio.clicked.connect(self.queue_otio_import)
+        imp_form.addRow("", self.btn_import_otio)
+        layout.addWidget(imp_box)
+
+        # 4. Render Testing & Reports
         rep_box = QGroupBox("Render Testing & Reports")
         rep_l = QHBoxLayout(rep_box)
         self.btn_open_renders = QPushButton("Open Renders Folder")
@@ -114,6 +133,34 @@ class ResolveTab(QWidget):
         layout.addWidget(rep_box)
 
         layout.addStretch()
+        self.refresh_capabilities()
+
+    def refresh_capabilities(self):
+        cap_report = load_capabilities_report(self.reports_dir / "resolve_capabilities.json")
+        caps = cap_report.get("capabilities", {}) if cap_report else {}
+        if cap_report:
+            self.cap_label.setText(f"Capabilities: {json.dumps(caps)}")
+        else:
+            self.cap_label.setText(
+                "Capabilities: Not yet verified (run Workspace > Scripts > AutoUploaderBridge.py)"
+            )
+        self.btn_cfg_proj.setEnabled(caps.get("project_creation") == "SUPPORTED")
+        self.btn_import_otio.setEnabled(caps.get("timeline_import") == "SUPPORTED")
+
+    def browse_otio(self):
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Choose OTIO Timeline", str(self.resolve_dir), "OTIO (*.otio);;All files (*.*)"
+        )
+        if path:
+            self.otio_edit.setText(path)
+
+    def queue_otio_import(self):
+        otio_path = self.otio_edit.text().strip()
+        if not otio_path or not Path(otio_path).is_file():
+            QMessageBox.warning(self, "Invalid OTIO", "Please select a valid .otio file.")
+            return
+        task = self.task_mgr.create_task("IMPORT_OTIO", {"otio_path": otio_path})
+        QMessageBox.information(self, "Import Queued", f"Queued {task.task_id}.")
 
     def queue_diagnostic(self):
         task = self.task_mgr.create_task("DIAGNOSE_CAPABILITIES")
