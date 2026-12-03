@@ -73,11 +73,14 @@ def _strip_code_fences(text: str) -> str:
 
 
 def parse_and_validate_json(raw_text: str) -> Dict[str, Any]:
-    """Parse JSON from model output and verify it is a non-empty JSON object."""
+    """Parse JSON from model output and verify all required analysis fields."""
     cleaned = _strip_code_fences(raw_text)
     parsed = json.loads(cleaned)
     if not isinstance(parsed, dict) or not parsed:
         raise ValueError("Model response is not a non-empty JSON object.")
+    missing = [k for k in EXPECTED_KEYS if k not in parsed]
+    if missing:
+        raise ValueError(f"Missing required analysis fields: {', '.join(missing)}")
     return parsed
 
 
@@ -116,6 +119,15 @@ class VideoAnalyzer:
 
         try:
             if progress_cb:
+                progress_cb(job_id, "INSPECTING", f"Verifying vision model '{analysis_model}'...")
+            vis = self.client.verify_vision_capability(analysis_model)
+            if not vis.get("vision_supported"):
+                raise VideoAnalysisError(
+                    f"Model '{analysis_model}' does not support vision/image input ({vis.get('reason')}). "
+                    "Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl)."
+                )
+
+            if progress_cb:
                 progress_cb(job_id, "INSPECTING", "Inspecting video metadata...")
             self.db.update_analysis_state(job_id, "INSPECTING", selected_ai_model=analysis_model)
 
@@ -143,9 +155,18 @@ class VideoAnalyzer:
                 progress_cb(job_id, "ANALYSING", f"Analysing {len(frame_paths)} frame(s) with {analysis_model}...")
             self.db.update_analysis_state(job_id, "ANALYSING")
 
-            # Send frames in batches if needed
-            selected_frames = frame_paths[:batch_size]
-            selected_ts = timestamps[:batch_size]
+            # Sample evenly across all extracted frames if count exceeds batch_size
+            if len(frame_paths) > batch_size:
+                if batch_size == 1:
+                    indices = [0]
+                else:
+                    step = (len(frame_paths) - 1) / (batch_size - 1)
+                    indices = [round(i * step) for i in range(batch_size)]
+                selected_frames = [frame_paths[i] for i in indices]
+                selected_ts = [timestamps[i] for i in indices]
+            else:
+                selected_frames = frame_paths
+                selected_ts = timestamps
             ts_note = ", ".join(f"{t:.2f}s" for t in selected_ts)
             prompt = (
                 f"{ANALYSIS_PROMPT}\n\n"
@@ -160,6 +181,11 @@ class VideoAnalyzer:
                 prompt=prompt,
                 image_paths=selected_frames,
                 timeout=timeout,
+            )
+            self.db.update_analysis_state(
+                job_id,
+                "ANALYSING",
+                analysis_raw_response=raw_response,
             )
 
             try:

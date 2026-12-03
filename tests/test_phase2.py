@@ -181,10 +181,26 @@ class TestDatabaseAndAnalyzer(unittest.TestCase):
             job_id = db.list_jobs()[0]["id"]
 
             client = MagicMock(spec=OllamaClient)
+            client.verify_vision_capability.return_value = {"vision_supported": True, "reason": "ok"}
+            valid_payload = {
+                "main_subject": "cat",
+                "video_category": "pets",
+                "scene_description": "A cat sitting.",
+                "visual_transformation_or_action": "none",
+                "important_objects": ["cat"],
+                "background_and_environment": "living room",
+                "dominant_colours": ["orange"],
+                "visual_style": "handheld",
+                "beginning_to_ending_progression": "static",
+                "most_interesting_visual_moment": "0.00s",
+                "suggested_youtube_shorts_content_angle": "cute pet",
+                "potential_content_quality_issues": "none",
+                "confidence_level": "high",
+            }
             # First call invalid JSON, second call (repair) valid JSON
             client.chat_with_images.side_effect = [
                 "Here is the JSON: {invalid",
-                json.dumps({"main_subject": "cat", "confidence_level": "high"}),
+                json.dumps(valid_payload),
             ]
             analyzer = VideoAnalyzer(db, client, {"folders": {"processing": str(t / "proc")}}, t)
             report = analyzer.analyze_job(job_id)
@@ -192,7 +208,17 @@ class TestDatabaseAndAnalyzer(unittest.TestCase):
             saved = db.get_job(job_id)
             self.assertEqual(saved["analysis_status"], "ANALYSIS_COMPLETED")
 
-            # Simulate failure then retry
+            # Text-only model rejection
+            client.verify_vision_capability.return_value = {
+                "vision_supported": False,
+                "reason": "does not support multimodal",
+            }
+            with self.assertRaises(VideoAnalysisError):
+                analyzer.analyze_job(job_id)
+            self.assertEqual(db.get_job(job_id)["analysis_status"], "ANALYSIS_FAILED")
+
+            # Simulate model unavailable failure
+            client.verify_vision_capability.return_value = {"vision_supported": True, "reason": "ok"}
             client.chat_with_images.side_effect = OllamaError("model unavailable")
             with self.assertRaises(VideoAnalysisError):
                 analyzer.analyze_job(job_id)

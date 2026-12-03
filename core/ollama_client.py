@@ -225,7 +225,12 @@ class OllamaClient:
             "stream": False,
         }
         data = self._request("POST", "/api/chat", payload=payload, timeout=timeout)
+        if data.get("error"):
+            raise OllamaError(f"Ollama API error: {data['error']}")
         message = data.get("message")
         if not isinstance(message, dict) or "content" not in message:
             raise OllamaError("Invalid /api/chat response: missing 'message.content'.")
-        return str(message["content"])
+        content = str(message["content"])
+        if not content.strip():
+            raise OllamaError("Ollama returned an empty response.")
+        return content

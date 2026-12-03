@@ -236,6 +236,13 @@ class Dashboard(QMainWindow):
         self.btn_verify_models.clicked.connect(lambda: self._run_ollama_check("verify"))
         for b in (self.btn_test_conn, self.btn_refresh_models, self.btn_verify_models):
             btn_row.addWidget(b)
+        self.vision_model_combo = QComboBox()
+        self.vision_model_combo.setMinimumWidth(180)
+        self.vision_model_combo.addItem(self.cfg["ollama"]["analysis_model"])
+        self.btn_use_model = QPushButton("Use Selected Model")
+        self.btn_use_model.clicked.connect(self._use_selected_vision_model)
+        btn_row.addWidget(self.vision_model_combo)
+        btn_row.addWidget(self.btn_use_model)
         btn_row.addStretch()
         status_layout.addLayout(btn_row)
         layout.addWidget(status_panel)
@@ -500,10 +507,16 @@ class Dashboard(QMainWindow):
                 self.ollama_verify_label.setText(f"Error: {conn.get('error')}")
         elif mode == "models":
             models = data.get("models", [])
-            names = ", ".join(m["name"] for m in models[:8]) or "None"
-            self.ollama_conn_label.setText("Status: Connected")
+            names = [m["name"] for m in models]
+            self.vision_model_combo.clear()
+            if names:
+                self.vision_model_combo.addItems(names)
+                cur = self.cfg["ollama"]["analysis_model"]
+                if cur in names:
+                    self.vision_model_combo.setCurrentText(cur)
+            self.ollama_conn_label.setText("Status: Ollama connected")
             self.ollama_count_label.setText(f"Installed models: {len(models)}")
-            self.ollama_verify_label.setText(f"Models: {names}")
+            self.ollama_verify_label.setText(f"Models: {', '.join(names[:8]) or 'None'}")
         elif mode == "verify":
             res = data.get("verification", {})
             parts = [f"{k}: {v['message']}" for k, v in res.items()]
@@ -512,6 +525,21 @@ class Dashboard(QMainWindow):
     def _on_ollama_check_error(self, err: str):
         self.ollama_conn_label.setText("Status: Disconnected")
         self.ollama_verify_label.setText(f"Error: {err}")
+
+    def _use_selected_vision_model(self):
+        selected = self.vision_model_combo.currentText().strip()
+        if not selected:
+            return
+        self.cfg["ollama"]["analysis_model"] = selected
+        save_config(self.cfg)
+        self.ollama_model_label.setText(f"Analysis model: {selected}")
+        if hasattr(self, "analysis_model"):
+            self.analysis_model.setText(selected)
+        self._run_ollama_check("verify")
+
+    def _set_analysis_buttons_enabled(self, enabled: bool):
+        for b in (self.btn_analyze_selected, self.btn_analyze_pending, self.btn_retry_failed):
+            b.setEnabled(enabled)
 
     def _start_analysis_jobs(self, job_ids: list):
         to_run = [jid for jid in job_ids if jid not in self._active_analysis_jobs]
@@ -522,6 +550,7 @@ class Dashboard(QMainWindow):
             QMessageBox.information(self, "Analysis", "An analysis batch is already running.")
             return
         self._active_analysis_jobs.update(to_run)
+        self._set_analysis_buttons_enabled(False)
         self.analysis_progress_label.setText(f"Starting analysis for {len(to_run)} job(s)...")
         self._analysis_worker = VideoAnalysisWorker(self.db, self._ollama_client(), self.cfg, ROOT, to_run)
         self._analysis_worker.progress_signal.connect(self._on_analysis_progress)
@@ -534,6 +563,7 @@ class Dashboard(QMainWindow):
 
     def _on_analysis_finished(self, succeeded: int, failed: int):
         self._active_analysis_jobs.clear()
+        self._set_analysis_buttons_enabled(True)
         self.refresh_jobs()
         self.analysis_progress_label.setText(f"Finished: {succeeded} succeeded, {failed} failed.")
 

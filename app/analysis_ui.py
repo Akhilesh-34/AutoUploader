@@ -99,57 +99,79 @@ class AnalysisReportDialog(QDialog):
         tabs = QTabWidget()
         layout.addWidget(tabs, 1)
 
-        # Structured tab
-        structured = QWidget()
-        form = QFormLayout(structured)
-
-        video_info = (
-            f"Duration: {job['video_duration'] or 'N/A'}s | "
-            f"Resolution: {job['resolution'] or 'N/A'} | "
-            f"FPS: {job['frame_rate'] or 'N/A'} | "
-            f"Frames: {job['extracted_frame_count'] or 0} | "
-            f"Model: {job['selected_ai_model'] or 'N/A'}"
-        )
-        info_lbl = QLabel(video_info)
-        info_lbl.setWordWrap(True)
-        form.addRow("Video info", info_lbl)
+        raw_json = job["analysis_json"] or ""
+        raw_resp = job["analysis_raw_response"] or ""
+        status = job["analysis_status"] or "PENDING"
+        err = job["analysis_error"] or ""
 
         parsed: Dict[str, Any] = {}
-        raw_json = job["analysis_json"] or ""
         if raw_json:
             try:
                 parsed = json.loads(raw_json)
             except json.JSONDecodeError:
                 parsed = {}
 
-        fields = [
-            ("Main subject", "main_subject"),
-            ("Category", "video_category"),
-            ("Scene description", "scene_description"),
-            ("Transformation / action", "visual_transformation_or_action"),
-            ("Important objects", "important_objects"),
-            ("Visual style", "visual_style"),
-            ("Beginning-to-ending progression", "beginning_to_ending_progression"),
-            ("Interesting moments", "most_interesting_visual_moment"),
-            ("Content-quality issues", "potential_content_quality_issues"),
-            ("Confidence level", "confidence_level"),
-        ]
-        for label, key in fields:
-            val = parsed.get(key, "N/A")
-            if isinstance(val, (list, dict)):
-                val = json.dumps(val, indent=2)
-            lbl = QLabel(str(val))
-            lbl.setWordWrap(True)
-            form.addRow(label, lbl)
+        if status == "ANALYSIS_COMPLETED" and parsed:
+            structured = QWidget()
+            form = QFormLayout(structured)
+            info_lbl = QLabel(video_info)
+            info_lbl.setWordWrap(True)
+            form.addRow("Video info", info_lbl)
 
-        tabs.addTab(structured, "Structured Report")
+            fields = [
+                ("Main subject", "main_subject"),
+                ("Category", "video_category"),
+                ("Scene description", "scene_description"),
+                ("Transformation / action", "visual_transformation_or_action"),
+                ("Important objects", "important_objects"),
+                ("Visual style", "visual_style"),
+                ("Beginning-to-ending progression", "beginning_to_ending_progression"),
+                ("Interesting moments", "most_interesting_visual_moment"),
+                ("Content-quality issues", "potential_content_quality_issues"),
+                ("Confidence level", "confidence_level"),
+            ]
+            for label, key in fields:
+                val = parsed.get(key, "Not provided")
+                if isinstance(val, (list, dict)):
+                    val = json.dumps(val, indent=2)
+                lbl = QLabel(str(val))
+                lbl.setWordWrap(True)
+                form.addRow(label, lbl)
+            tabs.addTab(structured, "Structured Report")
+
+        # Error / Diagnostics tab
+        diag_tab = QWidget()
+        diag_form = QFormLayout(diag_tab)
+        diag_form.addRow("Analysis status", QLabel(status))
+        diag_form.addRow("Selected model", QLabel(str(job["selected_ai_model"] or "None")))
+        diag_form.addRow("Extracted frames", QLabel(str(job["extracted_frame_count"] or 0)))
+        diag_form.addRow("Raw model output", QLabel("Available" if raw_resp else "None received"))
+        err_lbl = QLabel(err or ("None" if status == "ANALYSIS_COMPLETED" else "Analysis has not completed yet."))
+        err_lbl.setWordWrap(True)
+        diag_form.addRow("Failure reason", err_lbl)
+
+        suggestion = "No action needed."
+        if status != "ANALYSIS_COMPLETED":
+            if "multimodal" in err.lower() or "vision" in err.lower():
+                suggestion = (
+                    "The selected model does not support images. Install/select a vision-capable "
+                    "model (e.g. `ollama pull llava`), save it, and click 'Retry Failed Analysis'."
+                )
+            elif "connect" in err.lower() or "refused" in err.lower():
+                suggestion = "Ensure Ollama is running (`ollama serve`) and click 'Test Connection'."
+            else:
+                suggestion = "Review the failure reason and raw output, then click 'Retry Failed Analysis'."
+        sug_lbl = QLabel(suggestion)
+        sug_lbl.setWordWrap(True)
+        diag_form.addRow("Suggested action", sug_lbl)
+        tabs.addTab(diag_tab, "Error / Diagnostics")
 
         # Raw JSON tab
         raw_tab = QWidget()
         raw_layout = QVBoxLayout(raw_tab)
         raw_edit = QTextEdit()
         raw_edit.setReadOnly(True)
-        raw_edit.setPlainText(raw_json or job["analysis_raw_response"] or "No JSON available.")
+        raw_edit.setPlainText(raw_json or raw_resp or "No model response was received.")
         raw_layout.addWidget(raw_edit)
         tabs.addTab(raw_tab, "Raw JSON")
 
