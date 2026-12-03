@@ -401,10 +401,15 @@ class Dashboard(QMainWindow):
         self.analysis_model=QLineEdit(self.cfg["ollama"]["analysis_model"])
         self.metadata_model=QLineEdit(self.cfg["ollama"]["metadata_model"])
         self.decision_model=QLineEdit(self.cfg["ollama"]["decision_model"])
+        self.ollama_timeout = QSpinBox()
+        self.ollama_timeout.setRange(60, 1800)
+        self.ollama_timeout.setSingleStep(30)
+        self.ollama_timeout.setValue(int(self.cfg["ollama"].get("request_timeout_seconds", 600)))
         form.addRow("Ollama URL",self.ollama_url)
         form.addRow("Video analysis model",self.analysis_model)
         form.addRow("Title & description model",self.metadata_model)
         form.addRow("Editing decision model",self.decision_model)
+        form.addRow("Ollama Request Timeout (seconds)", self.ollama_timeout)
         fl.addLayout(form)
         msg=QLabel("Model names must match models installed in Ollama. Suggested roles: a vision-capable model for frame analysis and a text model for metadata and editing decisions.")
         msg.setObjectName("muted"); msg.setWordWrap(True); fl.addWidget(msg)
@@ -507,6 +512,7 @@ class Dashboard(QMainWindow):
             "analysis_model": self.analysis_model.text().strip(),
             "metadata_model": self.metadata_model.text().strip(),
             "decision_model": self.decision_model.text().strip(),
+            "request_timeout_seconds": self.ollama_timeout.value(),
         })
         if self._persist_config(candidate, "Ollama settings saved."):
             if hasattr(self, "ollama_url_label"):
@@ -569,7 +575,7 @@ class Dashboard(QMainWindow):
         ollama_cfg = self.cfg.get("ollama", {})
         return OllamaClient(
             base_url=ollama_cfg.get("base_url", "http://localhost:11434"),
-            timeout=int(ollama_cfg.get("request_timeout_seconds", 120)),
+            timeout=int(ollama_cfg.get("request_timeout_seconds", 600)),
         )
 
     def _run_ollama_check(self, mode: str):
