@@ -234,3 +234,12 @@ class OllamaClient:
         if not content.strip():
             raise OllamaError("Ollama returned an empty response.")
         return content
+
+    def chat(
+        self,
+        model: str,
+        prompt: str,
+        timeout: Optional[int] = None,
+    ) -> str:
+        """Send a text-only prompt to Ollama's /api/chat endpoint."""
+        return self.chat_with_images(model=model, prompt=prompt, image_paths=[], timeout=timeout)

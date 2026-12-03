@@ -2,20 +2,15 @@
 
 Windows desktop application for an AI-assisted video transformation and YouTube publishing workflow.
 
-## Phase 1 features
+## Implemented features
 
-- PyQt6 desktop UI with Dashboard, Folders, AI Models, Basic Settings, YouTube and Cleanup tabs.
-- Configurable raw, final, music and assets folders.
-- Ollama base URL and separate model names for video analysis, metadata generation and editing decisions.
-- Basic video/export, watermark and music settings.
-- YouTube visibility defaults to `public`.
-- Cleanup preferences for raw and final exports.
-- SQLite job database with SHA-256 content fingerprints to skip duplicate videos even if filenames or paths change.
-- Cleanup safety gate: only verified uploads can qualify for cleanup.
+- **Phase 1 / 1.1**: PyQt6 desktop UI, configurable workspace folders, Ollama/video/YouTube/cleanup settings, SHA-256 duplicate-aware SQLite queue.
+- **Phase 2**: Local Ollama connection & vision-model verification, FFmpeg/FFprobe video inspection and frame extraction, structured 13-field AI video analysis, diagnostics, and SQLite persistence.
+- **Phase 3 (Iteration 1)**: Conservative AI editing-plan generation (`core/editing_planner.py`) using the configured Ollama decision model, strict schema/bounds validation, SQLite persistence, and **AI Editing** tab + plan viewer.
 
-## Important: not yet implemented
+## Pending features (future phases)
 
-Phase 1 is the configurable UI and queue foundation. It does not yet call Ollama, edit in DaVinci Resolve, select music, create metadata, authenticate with YouTube or delete files. Those features are planned for later phases.
+Actual video rendering (DaVinci Resolve 21 Free), background music selection/mixing, YouTube metadata generation, YouTube OAuth/uploading, and post-upload file cleanup are not yet implemented.
 
 ## Install
 

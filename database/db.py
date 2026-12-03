@@ -55,6 +55,13 @@ class JobDatabase:
                 "analysis_error": "TEXT",
                 "analysis_raw_response": "TEXT",
                 "analysis_updated_at": "TEXT",
+                "editing_plan_json": "TEXT",
+                "editing_plan_status": "TEXT NOT NULL DEFAULT 'PENDING'",
+                "selected_decision_model": "TEXT",
+                "editing_plan_raw_response": "TEXT",
+                "editing_plan_error": "TEXT",
+                "editing_plan_created_at": "TEXT",
+                "editing_plan_updated_at": "TEXT",
             }
             for col_name, col_def in migrations.items():
                 if col_name not in existing_cols:
@@ -177,4 +184,90 @@ class JobDatabase:
         with self.connect() as con:
             return con.execute(
                 "SELECT * FROM jobs WHERE analysis_status = 'ANALYSIS_FAILED' ORDER BY id ASC"
+            ).fetchall()
+
+    def reset_editing_plan_for_retry(self, job_id, decision_model=None):
+        """Reset editing-plan fields for a new attempt without touching Phase 2 analysis."""
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as con:
+            con.execute("""
+                UPDATE jobs
+                SET editing_plan_status='PLANNING',
+                    selected_decision_model=COALESCE(?, selected_decision_model),
+                    editing_plan_error=NULL,
+                    editing_plan_raw_response=NULL,
+                    editing_plan_json=NULL,
+                    editing_plan_updated_at=?,
+                    updated_at=?
+                WHERE id=?
+            """, (decision_model, now, now, job_id))
+
+    def update_editing_plan_state(
+        self,
+        job_id,
+        editing_plan_status,
+        decision_model=None,
+        editing_plan_error=None,
+        editing_plan_raw_response=None,
+    ):
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as con:
+            con.execute("""
+                UPDATE jobs
+                SET editing_plan_status=?,
+                    selected_decision_model=COALESCE(?, selected_decision_model),
+                    editing_plan_error=?,
+                    editing_plan_raw_response=COALESCE(?, editing_plan_raw_response),
+                    editing_plan_updated_at=?,
+                    updated_at=?
+                WHERE id=?
+            """, (
+                editing_plan_status,
+                decision_model,
+                editing_plan_error,
+                editing_plan_raw_response,
+                now,
+                now,
+                job_id,
+            ))
+
+    def save_editing_plan(self, job_id, editing_plan_json, decision_model):
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as con:
+            con.execute("""
+                UPDATE jobs
+                SET editing_plan_status='PLAN_READY',
+                    editing_plan_json=?,
+                    selected_decision_model=?,
+                    editing_plan_error=NULL,
+                    editing_plan_created_at=COALESCE(editing_plan_created_at, ?),
+                    editing_plan_updated_at=?,
+                    updated_at=?
+                WHERE id=?
+            """, (editing_plan_json, decision_model, now, now, now, job_id))
+
+    def get_editing_plan(self, job_id):
+        job = self.get_job(job_id)
+        if not job or not job["editing_plan_json"]:
+            return None
+        return job["editing_plan_json"]
+
+    def list_editing_eligible_jobs(self):
+        with self.connect() as con:
+            return con.execute(
+                "SELECT * FROM jobs WHERE analysis_status = 'ANALYSIS_COMPLETED' ORDER BY id DESC"
+            ).fetchall()
+
+    def list_pending_editing_jobs(self):
+        with self.connect() as con:
+            return con.execute(
+                "SELECT * FROM jobs WHERE analysis_status = 'ANALYSIS_COMPLETED' "
+                "AND COALESCE(editing_plan_status, 'PENDING') = 'PENDING' ORDER BY id ASC"
+            ).fetchall()
+
+    def list_failed_editing_jobs(self):
+        with self.connect() as con:
+            return con.execute(
+                "SELECT * FROM jobs WHERE analysis_status = 'ANALYSIS_COMPLETED' "
+                "AND editing_plan_status = 'PLAN_FAILED' ORDER BY id ASC"
             ).fetchall()

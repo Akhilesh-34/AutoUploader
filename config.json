@@ -1,7 +1,7 @@
 {
   "folders": {
-    "raw": "D:/Z_ AA/Z_Edits/After Action/Video",
-    "final": "D:/Z_ AA/Z_Edits/After Action/Final",
+    "raw": "storage/input",
+    "final": "storage/final",
     "music": "storage/music",
     "assets": "storage/assets",
     "processing": "storage/processing",

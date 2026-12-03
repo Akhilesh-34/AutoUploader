@@ -17,6 +17,7 @@ from database.db import JobDatabase
 from core.scanner import scan_videos, sha256_file
 from core.ollama_client import OllamaClient
 from app.analysis_ui import AnalysisReportDialog, OllamaCheckWorker, VideoAnalysisWorker
+from app.editing_ui import EditingPlanDialog, EditingPlanWorker
 
 DEFAULT_CONFIG = {
     "folders": {
@@ -100,8 +101,10 @@ class Dashboard(QMainWindow):
         self.cfg = load_config()
         self.db = JobDatabase(ROOT / "database" / "autouploader.sqlite3")
         self._active_analysis_jobs = set()
+        self._active_editing_jobs = set()
         self._ollama_worker = None
         self._analysis_worker = None
+        self._editing_worker = None
         self.setWindowTitle("AutoUploader")
         self.resize(1180, 790)
         self.setMinimumSize(980, 650)
@@ -151,6 +154,7 @@ class Dashboard(QMainWindow):
         outer.addWidget(self.tabs, 1)
         self._dashboard_tab()
         self._ai_analysis_tab()
+        self._ai_editing_tab()
         self._folders_tab()
         self._ai_tab()
         self._workflow_tab()
@@ -280,6 +284,43 @@ class Dashboard(QMainWindow):
         layout.addWidget(queue_panel, 1)
 
         self.tabs.addTab(page, "AI Analysis")
+
+    def _ai_editing_tab(self):
+        page = QWidget()
+        layout = QVBoxLayout(page)
+
+        queue_panel, queue_layout = self.panel("AI editing plan queue (Phase 2 completed videos)")
+        self.editing_table = QTableWidget(0, 5)
+        self.editing_table.setHorizontalHeaderLabels(
+            ["ID", "Filename", "Plan Status", "Decision Model", "Result"]
+        )
+        self.editing_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self.editing_table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
+        self.editing_table.setAlternatingRowColors(True)
+        self.editing_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.editing_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        queue_layout.addWidget(self.editing_table)
+
+        action_row = QHBoxLayout()
+        self.btn_gen_plan = QPushButton("Generate Editing Plan")
+        self.btn_gen_pending_plans = QPushButton("Generate Plans for Pending Videos")
+        self.btn_retry_plans = QPushButton("Retry Failed Plans")
+        self.btn_view_plan = QPushButton("View Editing Plan")
+        self.btn_gen_plan.clicked.connect(self.generate_selected_editing_plan)
+        self.btn_gen_pending_plans.clicked.connect(self.generate_pending_editing_plans)
+        self.btn_retry_plans.clicked.connect(self.retry_failed_editing_plans)
+        self.btn_view_plan.clicked.connect(self.view_editing_plan)
+        for b in (self.btn_gen_plan, self.btn_gen_pending_plans, self.btn_retry_plans, self.btn_view_plan):
+            action_row.addWidget(b)
+        action_row.addStretch()
+        queue_layout.addLayout(action_row)
+
+        self.editing_progress_label = QLabel("Idle")
+        self.editing_progress_label.setObjectName("muted")
+        queue_layout.addWidget(self.editing_progress_label)
+        layout.addWidget(queue_panel, 1)
+
+        self.tabs.addTab(page, "AI Editing")
 
     def _folder_field(self, form, label, key, is_file=False):
         row = QWidget()
@@ -595,6 +636,64 @@ class Dashboard(QMainWindow):
         dlg = AnalysisReportDialog(job, self)
         dlg.exec()
 
+    def _set_editing_buttons_enabled(self, enabled: bool):
+        for b in (self.btn_gen_plan, self.btn_gen_pending_plans, self.btn_retry_plans):
+            b.setEnabled(enabled)
+
+    def _start_editing_jobs(self, job_ids: list):
+        to_run = [jid for jid in job_ids if jid not in self._active_editing_jobs]
+        if not to_run:
+            QMessageBox.information(self, "AI Editing", "No eligible jobs to plan (or already running).")
+            return
+        if self._editing_worker and self._editing_worker.isRunning():
+            QMessageBox.information(self, "AI Editing", "An editing-plan batch is already running.")
+            return
+        self._active_editing_jobs.update(to_run)
+        self._set_editing_buttons_enabled(False)
+        self.editing_progress_label.setText(f"Generating editing plan for {len(to_run)} job(s)...")
+        self._editing_worker = EditingPlanWorker(self.db, self._ollama_client(), self.cfg, to_run)
+        self._editing_worker.progress_signal.connect(self._on_editing_progress)
+        self._editing_worker.finished_signal.connect(self._on_editing_finished)
+        self._editing_worker.start()
+
+    def _on_editing_progress(self, job_id: int, status: str, message: str):
+        self.editing_progress_label.setText(f"Job {job_id} [{status}]: {message}")
+        self.refresh_jobs()
+
+    def _on_editing_finished(self, succeeded: int, failed: int):
+        self._active_editing_jobs.clear()
+        self._set_editing_buttons_enabled(True)
+        self.refresh_jobs()
+        self.editing_progress_label.setText(f"Finished: {succeeded} succeeded, {failed} failed.")
+
+    def generate_selected_editing_plan(self):
+        row = self.editing_table.currentRow()
+        if row < 0:
+            QMessageBox.information(self, "Select video", "Please select a video row first.")
+            return
+        job_id = int(self.editing_table.item(row, 0).text())
+        self._start_editing_jobs([job_id])
+
+    def generate_pending_editing_plans(self):
+        jobs = self.db.list_pending_editing_jobs()
+        self._start_editing_jobs([j["id"] for j in jobs])
+
+    def retry_failed_editing_plans(self):
+        jobs = self.db.list_failed_editing_jobs()
+        self._start_editing_jobs([j["id"] for j in jobs])
+
+    def view_editing_plan(self):
+        row = self.editing_table.currentRow()
+        if row < 0:
+            QMessageBox.information(self, "Select video", "Please select a video row first.")
+            return
+        job_id = int(self.editing_table.item(row, 0).text())
+        job = self.db.get_job(job_id)
+        if not job:
+            return
+        dlg = EditingPlanDialog(job, self)
+        dlg.exec()
+
     def refresh_jobs(self):
         jobs=self.db.list_jobs()
         counts=self.db.count_by_status()
@@ -617,6 +716,16 @@ class Dashboard(QMainWindow):
                 vals = [j["id"], j["filename"], a_status, dur, frames, result_summary]
                 for c, val in enumerate(vals):
                     self.analysis_table.setItem(r, c, QTableWidgetItem(str(val or "")))
+        if hasattr(self, "editing_table"):
+            eligible = self.db.list_editing_eligible_jobs()
+            self.editing_table.setRowCount(len(eligible))
+            for r, j in enumerate(eligible):
+                p_status = j["editing_plan_status"] if "editing_plan_status" in j.keys() else "PENDING"
+                d_model = j["selected_decision_model"] if "selected_decision_model" in j.keys() and j["selected_decision_model"] else "-"
+                p_res = "Plan Ready" if (j["editing_plan_json"] if "editing_plan_json" in j.keys() else None) else (j["editing_plan_error"] if "editing_plan_error" in j.keys() and j["editing_plan_error"] else "-")
+                vals = [j["id"], j["filename"], p_status, d_model, p_res]
+                for c, val in enumerate(vals):
+                    self.editing_table.setItem(r, c, QTableWidgetItem(str(val or "")))
 
 def run_app():
     app=QApplication(sys.argv)
