@@ -1,4 +1,6 @@
+import copy
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -70,11 +72,11 @@ DEFAULT_CONFIG = {
     },
 }
 
-def load_config():
-    cfg = json.loads(json.dumps(DEFAULT_CONFIG))
-    if CONFIG_PATH.exists():
+def load_config(config_path: Path = CONFIG_PATH):
+    cfg = copy.deepcopy(DEFAULT_CONFIG)
+    if config_path.exists():
         try:
-            loaded = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+            loaded = json.loads(config_path.read_text(encoding="utf-8"))
             if isinstance(loaded, dict):
                 for section, values in loaded.items():
                     if isinstance(values, dict) and isinstance(cfg.get(section), dict):
@@ -85,8 +87,31 @@ def load_config():
             pass
     return cfg
 
-def save_config(cfg):
-    CONFIG_PATH.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+def validate_config(cfg):
+    if not isinstance(cfg, dict) or not cfg:
+        raise ValueError("Configuration must be a non-empty dictionary.")
+    for section in ("folders", "ollama", "video", "music", "youtube", "cleanup"):
+        if section not in cfg or not isinstance(cfg[section], dict):
+            raise ValueError(f"Missing or invalid configuration section: '{section}'.")
+
+def save_config(cfg, config_path: Path = CONFIG_PATH):
+    validate_config(cfg)
+    payload = json.dumps(cfg, indent=2)
+    config_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = config_path.with_suffix(".tmp")
+    try:
+        tmp_path.write_text(payload, encoding="utf-8")
+        os.replace(tmp_path, config_path)
+        reloaded = json.loads(config_path.read_text(encoding="utf-8"))
+        if reloaded != cfg:
+            raise ValueError("Configuration verification failed after writing to disk.")
+    except Exception:
+        if tmp_path.exists():
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+        raise
 
 def absolute_path(value):
     text = str(value or "").strip()
@@ -109,21 +134,21 @@ class Dashboard(QMainWindow):
         self.resize(1180, 790)
         self.setMinimumSize(980, 650)
         self.setStyleSheet("""
-            QMainWindow, QWidget { background:#111318; color:#edf1f6; font-family:Segoe UI; font-size:10pt; }
-            QLabel#brand { font-size:27px; font-weight:750; }
-            QLabel#muted { color:#9ba6b4; }
-            QFrame#panel, QGroupBox { background:#1a1f27; border:1px solid #303946; border-radius:10px; }
+            QMainWindow, QWidget { background:#FFFAF3; color:#2B1B1E; font-family:Segoe UI; font-size:10pt; }
+            QLabel#brand { font-size:27px; font-weight:750; color:#2B1B1E; }
+            QLabel#muted { color:#7A5C61; }
+            QFrame#panel, QGroupBox { background:#FFF2DB; border:1px solid #FFE5BF; border-radius:10px; }
             QGroupBox { margin-top:12px; padding:12px; font-weight:650; }
             QGroupBox::title { subcontrol-origin:margin; left:12px; padding:0 5px; }
-            QPushButton { background:#ff9b51; color:#17191d; border:0; border-radius:7px; padding:8px 13px; font-weight:650; }
-            QPushButton:hover { background:#ffb178; }
-            QPushButton:disabled { background:#555d68; color:#c3c8cf; }
-            QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox { background:#111318; border:1px solid #3a4553; border-radius:6px; padding:7px; color:#edf1f6; }
-            QTableWidget { background:#171b21; alternate-background-color:#1d232c; gridline-color:#303946; border:1px solid #303946; }
-            QHeaderView::section { background:#252c36; color:#edf1f6; padding:8px; border:0; }
-            QTabWidget::pane { border:1px solid #303946; border-radius:8px; }
-            QTabBar::tab { background:#1a1f27; color:#aeb8c5; padding:10px 18px; margin-right:3px; border-top-left-radius:6px; border-top-right-radius:6px; }
-            QTabBar::tab:selected { background:#303946; color:#fff; }
+            QPushButton { background:#F62440; color:#FFFFFF; border:0; border-radius:7px; padding:8px 13px; font-weight:650; }
+            QPushButton:hover { background:#FF4760; }
+            QPushButton:disabled { background:#FFE5BF; color:#9E8287; }
+            QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox { background:#FFFAF3; border:1px solid #FFE5BF; border-radius:6px; padding:7px; color:#2B1B1E; }
+            QTableWidget { background:#FFFAF3; alternate-background-color:#FFF2DB; gridline-color:#FFE5BF; border:1px solid #FFE5BF; color:#2B1B1E; }
+            QHeaderView::section { background:#FFE5BF; color:#2B1B1E; padding:8px; border:0; font-weight:650; }
+            QTabWidget::pane { border:1px solid #FFE5BF; border-radius:8px; background:#FFFAF3; }
+            QTabBar::tab { background:#FFF2DB; color:#7A5C61; padding:10px 18px; margin-right:3px; border-top-left-radius:6px; border-top-right-radius:6px; border:1px solid #FFE5BF; }
+            QTabBar::tab:selected { background:#FFE5BF; color:#2B1B1E; font-weight:650; }
             QCheckBox { spacing:8px; }
         """)
         self._build()
@@ -454,53 +479,76 @@ class Dashboard(QMainWindow):
         l.addWidget(save,alignment=Qt.AlignmentFlag.AlignRight); l.addStretch()
         self.tabs.addTab(page,"Cleanup")
 
+    def _persist_config(self, candidate_cfg: dict, success_message: str) -> bool:
+        try:
+            save_config(candidate_cfg)
+            self.cfg = load_config()
+            QMessageBox.information(self, "Saved", success_message)
+            return True
+        except Exception as exc:
+            QMessageBox.critical(self, "Save failed", f"Could not save settings:\n{exc}")
+            return False
+
     def save_folder_settings(self):
+        candidate = copy.deepcopy(self.cfg)
         for key, edit in self.folder_edits.items():
             val = edit.text().strip()
             if not val:
                 QMessageBox.warning(self, "Invalid folder", f"The '{key}' folder path cannot be empty.")
                 return
-            self.cfg["folders"][key] = val
-        self.cfg["folders"]["recursive_scan"] = self.recursive_scan.isChecked()
-        save_config(self.cfg)
-        QMessageBox.information(self, "Saved", "Folder settings saved.")
+            candidate["folders"][key] = val
+        candidate["folders"]["recursive_scan"] = self.recursive_scan.isChecked()
+        self._persist_config(candidate, "Folder settings saved.")
 
     def save_ai_settings(self):
-        self.cfg["ollama"].update({
-            "base_url":self.ollama_url.text().strip(),
-            "analysis_model":self.analysis_model.text().strip(),
-            "metadata_model":self.metadata_model.text().strip(),
-            "decision_model":self.decision_model.text().strip()
+        candidate = copy.deepcopy(self.cfg)
+        candidate["ollama"].update({
+            "base_url": self.ollama_url.text().strip(),
+            "analysis_model": self.analysis_model.text().strip(),
+            "metadata_model": self.metadata_model.text().strip(),
+            "decision_model": self.decision_model.text().strip(),
         })
-        save_config(self.cfg); QMessageBox.information(self,"Saved","Ollama settings saved.")
+        if self._persist_config(candidate, "Ollama settings saved."):
+            if hasattr(self, "ollama_url_label"):
+                self.ollama_url_label.setText(f"URL: {self.cfg['ollama']['base_url']}")
+            if hasattr(self, "ollama_model_label"):
+                self.ollama_model_label.setText(f"Analysis model: {self.cfg['ollama']['analysis_model']}")
+            if hasattr(self, "vision_model_combo"):
+                self.vision_model_combo.setCurrentText(self.cfg["ollama"]["analysis_model"])
 
     def save_workflow_settings(self):
-        self.cfg["video"].update({
-            "target_aspect_ratio":self.ratio.currentText(),
-            "max_duration_seconds":self.duration.value(),
-            "watermark_position":self.watermark_pos.currentText(),
-            "watermark_opacity":self.opacity.value()
+        candidate = copy.deepcopy(self.cfg)
+        candidate["video"].update({
+            "target_aspect_ratio": self.ratio.currentText(),
+            "max_duration_seconds": self.duration.value(),
+            "watermark_position": self.watermark_pos.currentText(),
+            "watermark_opacity": self.opacity.value(),
         })
-        self.cfg["music"].update({"auto_select":self.auto_music.isChecked(),"default_music_volume":self.music_volume.value()})
-        save_config(self.cfg); QMessageBox.information(self,"Saved","Basic settings saved.")
+        candidate["music"].update({
+            "auto_select": self.auto_music.isChecked(),
+            "default_music_volume": self.music_volume.value(),
+        })
+        self._persist_config(candidate, "Basic settings saved.")
 
     def save_publishing_settings(self):
-        self.cfg["youtube"].update({
-            "visibility":self.visibility.currentText(),
-            "category":self.category.text().strip(),
-            "made_for_kids":self.kids.isChecked()
+        candidate = copy.deepcopy(self.cfg)
+        candidate["youtube"].update({
+            "visibility": self.visibility.currentText(),
+            "category": self.category.text().strip(),
+            "made_for_kids": self.kids.isChecked(),
         })
-        save_config(self.cfg); QMessageBox.information(self,"Saved","YouTube settings saved.")
+        self._persist_config(candidate, "YouTube settings saved.")
 
     def save_cleanup_settings(self):
-        self.cfg["cleanup"].update({
-            "delete_raw_after_verified_upload":self.delete_raw.isChecked(),
-            "delete_final_after_verified_upload":self.delete_final.isChecked(),
-            "require_confirmation":self.require_confirm.isChecked(),
-            "use_recycle_bin_when_supported":self.recycle.isChecked(),
-            "keep_upload_manifest":self.manifest.isChecked()
+        candidate = copy.deepcopy(self.cfg)
+        candidate["cleanup"].update({
+            "delete_raw_after_verified_upload": self.delete_raw.isChecked(),
+            "delete_final_after_verified_upload": self.delete_final.isChecked(),
+            "require_confirmation": self.require_confirm.isChecked(),
+            "use_recycle_bin_when_supported": self.recycle.isChecked(),
+            "keep_upload_manifest": self.manifest.isChecked(),
         })
-        save_config(self.cfg); QMessageBox.information(self,"Saved","Cleanup settings saved.")
+        self._persist_config(candidate, "Cleanup settings saved.")
 
     def scan_folder(self):
         try:
@@ -571,8 +619,14 @@ class Dashboard(QMainWindow):
         selected = self.vision_model_combo.currentText().strip()
         if not selected:
             return
-        self.cfg["ollama"]["analysis_model"] = selected
-        save_config(self.cfg)
+        candidate = copy.deepcopy(self.cfg)
+        candidate["ollama"]["analysis_model"] = selected
+        try:
+            save_config(candidate)
+            self.cfg = load_config()
+        except Exception as exc:
+            QMessageBox.critical(self, "Save failed", f"Could not save selected model:\n{exc}")
+            return
         self.ollama_model_label.setText(f"Analysis model: {selected}")
         if hasattr(self, "analysis_model"):
             self.analysis_model.setText(selected)
