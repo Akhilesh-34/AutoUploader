@@ -1,4 +1,4 @@
-# AutoUploader — Phase 1.1
+# AutoUploader
 
 Windows desktop application for an AI-assisted video transformation and YouTube publishing workflow.
 
@@ -6,8 +6,8 @@ Windows desktop application for an AI-assisted video transformation and YouTube 
 
 - **Phase 1 / 1.1**: PyQt6 desktop UI, configurable workspace folders, Ollama/video/YouTube/cleanup settings, SHA-256 duplicate-aware SQLite queue.
 - **Phase 2**: Local Ollama connection & vision-model verification, FFmpeg/FFprobe video inspection and frame extraction, structured 13-field AI video analysis, diagnostics, and SQLite persistence.
-- **Phase 3 (Iteration 1)**: Conservative AI editing-plan generation (`core/editing_planner.py`) using the configured Ollama decision model, strict schema/bounds validation, SQLite persistence, and **AI Editing** tab + plan viewer.
-- **Phase 3.2A**: Safe FFmpeg rendering engine (`core/renderer.py`, `core/ffmpeg_engine.py`, `core/media_probe.py`, `core/render_validator.py`) supporting `PRESERVE_ORIGINAL`, `TRIM_START`, and `TRIM_END` into `storage/render_tests/`.
+- **Phase 3.1**: Conservative AI editing-plan generation (`core/editing_planner.py`) using the configured Ollama decision model, strict schema/bounds validation, SQLite persistence, and **AI Editing** tab + plan viewer.
+- **Phase 3.2A**: Safe FFmpeg rendering engine (`core/renderer.py`, `core/ffmpeg_engine.py`, `core/media_probe.py`, `core/render_validator.py`) supporting `PRESERVE_ORIGINAL`, `TRIM_START`, and `TRIM_END` into `storage/render_tests/`. (Note: DaVinci Resolve 21 Free integration remains pending and separate from the FFmpeg engine.)
 
 ## FFmpeg & Rendering (Phase 3.2A)
 
