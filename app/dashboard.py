@@ -19,7 +19,7 @@ from database.db import JobDatabase
 from core.scanner import scan_videos, sha256_file
 from core.ollama_client import OllamaClient
 from app.analysis_ui import AnalysisReportDialog, OllamaCheckWorker, VideoAnalysisWorker
-from app.editing_ui import EditingPlanDialog, EditingPlanWorker
+from app.editing_ui import EditingPlanDialog, EditingPlanWorker, RenderReportDialog, RenderWorker
 
 DEFAULT_CONFIG = {
     "folders": {
@@ -30,7 +30,12 @@ DEFAULT_CONFIG = {
         "processing": "storage/processing",
         "published": "storage/published",
         "failed": "storage/failed",
+        "render_tests": "storage/render_tests",
         "recursive_scan": False,
+    },
+    "ffmpeg": {
+        "ffmpeg_path": "",
+        "ffprobe_path": "",
     },
     "ollama": {
         "base_url": "http://localhost:11434",
@@ -130,6 +135,7 @@ class Dashboard(QMainWindow):
         self._ollama_worker = None
         self._analysis_worker = None
         self._editing_worker = None
+        self._render_worker = None
         self.setWindowTitle("AutoUploader")
         self.resize(1180, 790)
         self.setMinimumSize(980, 650)
@@ -303,6 +309,28 @@ class Dashboard(QMainWindow):
         action_row.addStretch()
         queue_layout.addLayout(action_row)
 
+        render_row = QHBoxLayout()
+        self.btn_approve_plan = QPushButton("Approve Plan")
+        self.btn_render_approved = QPushButton("Render Approved Plan")
+        self.btn_validate_renderer = QPushButton("Validate Renderer on Copies")
+        self.btn_view_render_report = QPushButton("View Render Report")
+        self.btn_open_render_folder = QPushButton("Open Test Output Folder")
+        self.btn_approve_plan.clicked.connect(self.approve_selected_plan)
+        self.btn_render_approved.clicked.connect(self.render_approved_plan)
+        self.btn_validate_renderer.clicked.connect(self.validate_renderer_on_copies)
+        self.btn_view_render_report.clicked.connect(self.view_render_report)
+        self.btn_open_render_folder.clicked.connect(self.open_test_output_folder)
+        for b in (
+            self.btn_approve_plan,
+            self.btn_render_approved,
+            self.btn_validate_renderer,
+            self.btn_view_render_report,
+            self.btn_open_render_folder,
+        ):
+            render_row.addWidget(b)
+        render_row.addStretch()
+        queue_layout.addLayout(render_row)
+
         self.analysis_progress_label = QLabel("Idle")
         self.analysis_progress_label.setObjectName("muted")
         queue_layout.addWidget(self.analysis_progress_label)
@@ -315,12 +343,12 @@ class Dashboard(QMainWindow):
         layout = QVBoxLayout(page)
 
         queue_panel, queue_layout = self.panel("AI editing plan queue (Phase 2 completed videos)")
-        self.editing_table = QTableWidget(0, 5)
+        self.editing_table = QTableWidget(0, 6)
         self.editing_table.setHorizontalHeaderLabels(
-            ["ID", "Filename", "Plan Status", "Decision Model", "Result"]
+            ["ID", "Filename", "Plan Status", "Decision Model", "Render Status", "Result"]
         )
         self.editing_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        self.editing_table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
+        self.editing_table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
         self.editing_table.setAlternatingRowColors(True)
         self.editing_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.editing_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -339,6 +367,28 @@ class Dashboard(QMainWindow):
             action_row.addWidget(b)
         action_row.addStretch()
         queue_layout.addLayout(action_row)
+
+        render_row = QHBoxLayout()
+        self.btn_approve_plan = QPushButton("Approve Plan")
+        self.btn_render_approved = QPushButton("Render Approved Plan")
+        self.btn_validate_renderer = QPushButton("Validate Renderer on Copies")
+        self.btn_view_render_report = QPushButton("View Render Report")
+        self.btn_open_render_folder = QPushButton("Open Test Output Folder")
+        self.btn_approve_plan.clicked.connect(self.approve_selected_plan)
+        self.btn_render_approved.clicked.connect(self.render_approved_plan)
+        self.btn_validate_renderer.clicked.connect(self.validate_renderer_on_copies)
+        self.btn_view_render_report.clicked.connect(self.view_render_report)
+        self.btn_open_render_folder.clicked.connect(self.open_test_output_folder)
+        for b in (
+            self.btn_approve_plan,
+            self.btn_render_approved,
+            self.btn_validate_renderer,
+            self.btn_view_render_report,
+            self.btn_open_render_folder,
+        ):
+            render_row.addWidget(b)
+        render_row.addStretch()
+        queue_layout.addLayout(render_row)
 
         self.editing_progress_label = QLabel("Idle")
         self.editing_progress_label.setObjectName("muted")
@@ -754,6 +804,97 @@ class Dashboard(QMainWindow):
         dlg = EditingPlanDialog(job, self)
         dlg.exec()
 
+    def approve_selected_plan(self):
+        row = self.editing_table.currentRow()
+        if row < 0:
+            QMessageBox.information(self, "Select video", "Please select a video row first.")
+            return
+        job_id = int(self.editing_table.item(row, 0).text())
+        job = self.db.get_job(job_id)
+        if not job or not job["editing_plan_json"]:
+            QMessageBox.warning(self, "No plan", "Generate an editing plan before approving.")
+            return
+        self.db.approve_editing_plan(job_id)
+        self.refresh_jobs()
+        self.editing_progress_label.setText(f"Job {job_id} editing plan approved.")
+
+    def _start_render_jobs(self, job_ids: list, require_approval: bool = True):
+        if self._render_worker and self._render_worker.isRunning():
+            QMessageBox.information(self, "Rendering", "A render job is already running.")
+            return
+        self.btn_render_approved.setEnabled(False)
+        self.btn_validate_renderer.setEnabled(False)
+        self.editing_progress_label.setText(f"Starting render for {len(job_ids)} job(s)...")
+        self._render_worker = RenderWorker(self.db, self.cfg, ROOT, job_ids, require_approval=require_approval)
+        self._render_worker.progress_signal.connect(self._on_render_progress)
+        self._render_worker.finished_signal.connect(self._on_render_finished)
+        self._render_worker.start()
+
+    def _on_render_progress(self, job_id: int, status: str, message: str):
+        self.editing_progress_label.setText(f"Render Job {job_id} [{status}]: {message}")
+        self.refresh_jobs()
+
+    def _on_render_finished(self, succeeded: int, failed: int, summary: str):
+        self.btn_render_approved.setEnabled(True)
+        self.btn_validate_renderer.setEnabled(True)
+        self.refresh_jobs()
+        self.editing_progress_label.setText(f"Render finished: {succeeded} succeeded, {failed} failed.")
+        if summary:
+            QMessageBox.information(self, "Render Results", summary)
+
+    def render_approved_plan(self):
+        row = self.editing_table.currentRow()
+        if row < 0:
+            QMessageBox.information(self, "Select video", "Please select a video row first.")
+            return
+        job_id = int(self.editing_table.item(row, 0).text())
+        self._start_render_jobs([job_id], require_approval=True)
+
+    def validate_renderer_on_copies(self):
+        eligible = self.db.list_editing_eligible_jobs()
+        preserve_job = None
+        trim_job = None
+        for j in eligible:
+            if not j["editing_plan_json"]:
+                continue
+            try:
+                p = json.loads(j["editing_plan_json"])
+            except json.JSONDecodeError:
+                continue
+            acts = [a.get("action_type") for a in (p.get("recommended_actions") or [])]
+            if not p.get("editing_required") and preserve_job is None:
+                preserve_job = j["id"]
+            if any(a in {"TRIM_START", "TRIM_END"} for a in acts) and trim_job is None:
+                trim_job = j["id"]
+        if preserve_job is None or trim_job is None:
+            QMessageBox.information(
+                self,
+                "Two-video validation",
+                "Two-video validation requires:\n"
+                "1. A job with editing_required=false (PRESERVE_ORIGINAL).\n"
+                "2. A job with a TRIM_START or TRIM_END plan.\n\n"
+                f"Found preserve_job={preserve_job}, trim_job={trim_job}.",
+            )
+            return
+        self._start_render_jobs([preserve_job, trim_job], require_approval=False)
+
+    def view_render_report(self):
+        row = self.editing_table.currentRow()
+        if row < 0:
+            QMessageBox.information(self, "Select video", "Please select a video row first.")
+            return
+        job_id = int(self.editing_table.item(row, 0).text())
+        job = self.db.get_job(job_id)
+        if not job:
+            return
+        dlg = RenderReportDialog(job, self)
+        dlg.exec()
+
+    def open_test_output_folder(self):
+        out_dir = Path(absolute_path(self.cfg.get("folders", {}).get("render_tests", "storage/render_tests")))
+        out_dir.mkdir(parents=True, exist_ok=True)
+        os.startfile(str(out_dir))
+
     def refresh_jobs(self):
         jobs=self.db.list_jobs()
         counts=self.db.count_by_status()
@@ -782,8 +923,9 @@ class Dashboard(QMainWindow):
             for r, j in enumerate(eligible):
                 p_status = j["editing_plan_status"] if "editing_plan_status" in j.keys() else "PENDING"
                 d_model = j["selected_decision_model"] if "selected_decision_model" in j.keys() and j["selected_decision_model"] else "-"
+                r_status = j["render_status"] if "render_status" in j.keys() and j["render_status"] else "NOT_RENDERED"
                 p_res = "Plan Ready" if (j["editing_plan_json"] if "editing_plan_json" in j.keys() else None) else (j["editing_plan_error"] if "editing_plan_error" in j.keys() and j["editing_plan_error"] else "-")
-                vals = [j["id"], j["filename"], p_status, d_model, p_res]
+                vals = [j["id"], j["filename"], p_status, d_model, r_status, p_res]
                 for c, val in enumerate(vals):
                     self.editing_table.setItem(r, c, QTableWidgetItem(str(val or "")))
 

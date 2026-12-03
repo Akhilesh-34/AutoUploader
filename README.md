@@ -7,6 +7,14 @@ Windows desktop application for an AI-assisted video transformation and YouTube 
 - **Phase 1 / 1.1**: PyQt6 desktop UI, configurable workspace folders, Ollama/video/YouTube/cleanup settings, SHA-256 duplicate-aware SQLite queue.
 - **Phase 2**: Local Ollama connection & vision-model verification, FFmpeg/FFprobe video inspection and frame extraction, structured 13-field AI video analysis, diagnostics, and SQLite persistence.
 - **Phase 3 (Iteration 1)**: Conservative AI editing-plan generation (`core/editing_planner.py`) using the configured Ollama decision model, strict schema/bounds validation, SQLite persistence, and **AI Editing** tab + plan viewer.
+- **Phase 3.2A**: Safe FFmpeg rendering engine (`core/renderer.py`, `core/ffmpeg_engine.py`, `core/media_probe.py`, `core/render_validator.py`) supporting `PRESERVE_ORIGINAL`, `TRIM_START`, and `TRIM_END` into `storage/render_tests/`.
+
+## FFmpeg & Rendering (Phase 3.2A)
+
+- **Requirements**: `ffmpeg` and `ffprobe` on `PATH` (e.g. `winget install Gyan.FFmpeg`), or configured via `ffmpeg.ffmpeg_path` / `ffmpeg.ffprobe_path` in `config.json`.
+- **Supported operations**: `PRESERVE_ORIGINAL` (byte-for-byte `shutil.copy2` + SHA-256 verification), `TRIM_START`, `TRIM_END`.
+- **Unsupported operations** (rejected before rendering): `TRIM_SEGMENT`, `CROP_ASPECT_RATIO`, `SCALE_ASPECT_RATIO`, `BRIGHTNESS_ADJUST`, `CONTRAST_ADJUST`, `SATURATION_ADJUST`.
+- **Safe test procedure**: Approve a plan in **AI Editing** and click **Render Approved Plan** (or **Validate Renderer on Copies**). Outputs are written to `storage/render_tests/` and never modify raw sources. Click **View Render Report** to inspect technical validation and raw JSON.
 
 ## Pending features (future phases)
 

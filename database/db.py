@@ -62,6 +62,12 @@ class JobDatabase:
                 "editing_plan_error": "TEXT",
                 "editing_plan_created_at": "TEXT",
                 "editing_plan_updated_at": "TEXT",
+                "render_status": "TEXT NOT NULL DEFAULT 'NOT_RENDERED'",
+                "render_output_path": "TEXT",
+                "render_error": "TEXT",
+                "render_report_json": "TEXT",
+                "render_started_at": "TEXT",
+                "render_completed_at": "TEXT",
             }
             for col_name, col_def in migrations.items():
                 if col_name not in existing_cols:
@@ -271,3 +277,50 @@ class JobDatabase:
                 "SELECT * FROM jobs WHERE analysis_status = 'ANALYSIS_COMPLETED' "
                 "AND editing_plan_status = 'PLAN_FAILED' ORDER BY id ASC"
             ).fetchall()
+
+    def approve_editing_plan(self, job_id):
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as con:
+            con.execute("""
+                UPDATE jobs
+                SET editing_plan_status='APPROVED',
+                    editing_plan_updated_at=?,
+                    updated_at=?
+                WHERE id=? AND editing_plan_json IS NOT NULL
+            """, (now, now, job_id))
+
+    def update_render_state(self, job_id, render_status, render_error=None):
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as con:
+            if render_status == "RENDERING":
+                con.execute("""
+                    UPDATE jobs
+                    SET render_status=?,
+                        render_error=NULL,
+                        render_started_at=?,
+                        updated_at=?
+                    WHERE id=?
+                """, (render_status, now, now, job_id))
+            else:
+                con.execute("""
+                    UPDATE jobs
+                    SET render_status=?,
+                        render_error=?,
+                        render_completed_at=?,
+                        updated_at=?
+                    WHERE id=?
+                """, (render_status, render_error, now, now, job_id))
+
+    def save_render_result(self, job_id, render_output_path, render_report_json):
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as con:
+            con.execute("""
+                UPDATE jobs
+                SET render_status='RENDERED',
+                    render_output_path=?,
+                    render_report_json=?,
+                    render_error=NULL,
+                    render_completed_at=?,
+                    updated_at=?
+                WHERE id=?
+            """, (render_output_path, render_report_json, now, now, job_id))

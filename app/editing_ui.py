@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
 
 from core.editing_planner import EditingPlanError, EditingPlanner
 from core.ollama_client import OllamaClient
+from core.renderer import RenderEngine, RenderError
 
 
 class EditingPlanWorker(QThread):
@@ -124,6 +125,105 @@ class EditingPlanDialog(QDialog):
         raw_edit = QTextEdit()
         raw_edit.setReadOnly(True)
         raw_edit.setPlainText(raw_plan or raw_resp or "No editing plan JSON available.")
+        raw_layout.addWidget(raw_edit)
+        tabs.addTab(raw_tab, "Raw JSON")
+
+        close_btn = QPushButton("Close")
+        close_btn.clicked.connect(self.accept)
+        layout.addWidget(close_btn)
+
+
+class RenderWorker(QThread):
+    """Runs Phase 3.2A FFmpeg rendering off the UI thread."""
+
+    progress_signal = pyqtSignal(int, str, str)
+    finished_signal = pyqtSignal(int, int, str)
+
+    def __init__(self, db, cfg: Dict[str, Any], root_dir, job_ids: List[int], require_approval: bool = True):
+        super().__init__()
+        self.db = db
+        self.cfg = cfg
+        self.root_dir = root_dir
+        self.job_ids = list(job_ids)
+        self.require_approval = require_approval
+
+    def run(self):
+        engine = RenderEngine(self.db, self.cfg, self.root_dir)
+        succeeded = 0
+        failed = 0
+        summaries: List[str] = []
+
+        def on_progress(job_id: int, status: str, message: str):
+            self.progress_signal.emit(job_id, status, message)
+
+        for job_id in self.job_ids:
+            try:
+                report = engine.render_job(
+                    job_id, require_approval=self.require_approval, overwrite=True, progress_cb=on_progress
+                )
+                succeeded += 1
+                mode = report.get("technical_validation", {}).get("mode", "RENDER")
+                summaries.append(f"Job {job_id} ({mode}): OK")
+            except RenderError as exc:
+                failed += 1
+                summaries.append(f"Job {job_id}: FAILED ({exc})")
+            except Exception as exc:
+                failed += 1
+                summaries.append(f"Job {job_id}: FAILED ({exc})")
+
+        self.finished_signal.emit(succeeded, failed, "\n".join(summaries))
+
+
+class RenderReportDialog(QDialog):
+    """Displays technical render validation results and raw JSON."""
+
+    def __init__(self, job: Dict[str, Any], parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(f"Render Report — {job['filename']}")
+        self.resize(780, 620)
+        layout = QVBoxLayout(self)
+
+        tabs = QTabWidget()
+        layout.addWidget(tabs, 1)
+
+        raw_report = job["render_report_json"] or ""
+        status = job["render_status"] or "NOT_RENDERED"
+        err = job["render_error"] or ""
+
+        parsed: Dict[str, Any] = {}
+        if raw_report:
+            try:
+                parsed = json.loads(raw_report)
+            except json.JSONDecodeError:
+                parsed = {}
+
+        summary_tab = QWidget()
+        form = QFormLayout(summary_tab)
+        form.addRow("Render status", QLabel(status))
+        form.addRow("Output path", QLabel(str(job["render_output_path"] or "None")))
+        if parsed:
+            form.addRow("Source duration (s)", QLabel(str(parsed.get("source_duration"))))
+            form.addRow("Output duration (s)", QLabel(str(parsed.get("output_duration"))))
+            form.addRow("Source resolution", QLabel(str(parsed.get("source_resolution"))))
+            form.addRow("Output resolution", QLabel(str(parsed.get("output_resolution"))))
+            form.addRow("Source SHA-256", QLabel(str(parsed.get("source_sha256"))))
+            form.addRow("Output SHA-256", QLabel(str(parsed.get("output_sha256"))))
+            form.addRow("Technical validation", QLabel(json.dumps(parsed.get("technical_validation"))))
+            form.addRow(
+                "Human visual inspection",
+                QLabel("Required (technical metadata alone does not verify visual quality)"),
+            )
+        if err:
+            err_lbl = QLabel(err)
+            err_lbl.setWordWrap(True)
+            form.addRow("Render error", err_lbl)
+        tabs.addTab(summary_tab, "Render Summary")
+
+        raw_tab = QWidget()
+        raw_layout = QVBoxLayout(raw_tab)
+        raw_edit = QTextEdit()
+        raw_edit.setReadOnly(True)
+        raw_edit.setPlainText(raw_report or err or "No render report available.")
         raw_layout.addWidget(raw_edit)
         tabs.addTab(raw_tab, "Raw JSON")
 
