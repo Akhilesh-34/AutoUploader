@@ -41,6 +41,24 @@ class JobDatabase:
                 )
             """)
             con.execute("CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status)")
+            existing_cols = {
+                row["name"] for row in con.execute("PRAGMA table_info(jobs)").fetchall()
+            }
+            migrations = {
+                "video_duration": "REAL",
+                "resolution": "TEXT",
+                "frame_rate": "REAL",
+                "extracted_frame_count": "INTEGER",
+                "selected_ai_model": "TEXT",
+                "analysis_json": "TEXT",
+                "analysis_status": "TEXT NOT NULL DEFAULT 'PENDING'",
+                "analysis_error": "TEXT",
+                "analysis_raw_response": "TEXT",
+                "analysis_updated_at": "TEXT",
+            }
+            for col_name, col_def in migrations.items():
+                if col_name not in existing_cols:
+                    con.execute(f"ALTER TABLE jobs ADD COLUMN {col_name} {col_def}")
 
     def add_video(self, path: Path, content_hash: str):
         now = datetime.now(timezone.utc).isoformat()
@@ -76,3 +94,71 @@ class JobDatabase:
                 youtube_video_id=?, youtube_url=?, final_path=COALESCE(?, final_path),
                 updated_at=? WHERE id=?
             """, (video_id, url, final_path, now, job_id))
+
+    def get_job(self, job_id):
+        with self.connect() as con:
+            return con.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+
+    def update_analysis_state(
+        self,
+        job_id,
+        analysis_status,
+        selected_ai_model=None,
+        analysis_error=None,
+        analysis_raw_response=None,
+    ):
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as con:
+            con.execute("""
+                UPDATE jobs
+                SET analysis_status=?,
+                    selected_ai_model=COALESCE(?, selected_ai_model),
+                    analysis_error=?,
+                    analysis_raw_response=COALESCE(?, analysis_raw_response),
+                    analysis_updated_at=?,
+                    updated_at=?
+                WHERE id=?
+            """, (
+                analysis_status,
+                selected_ai_model,
+                analysis_error,
+                analysis_raw_response,
+                now,
+                now,
+                job_id,
+            ))
+
+    def update_video_metadata(self, job_id, duration, resolution, fps, frame_count):
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as con:
+            con.execute("""
+                UPDATE jobs
+                SET video_duration=?, resolution=?, frame_rate=?, extracted_frame_count=?, updated_at=?
+                WHERE id=?
+            """, (duration, resolution, fps, frame_count, now, job_id))
+
+    def save_analysis_result(self, job_id, analysis_json, selected_ai_model):
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as con:
+            con.execute("""
+                UPDATE jobs
+                SET analysis_status='ANALYSIS_COMPLETED',
+                    analysis_json=?,
+                    selected_ai_model=?,
+                    analysis_error=NULL,
+                    analysis_updated_at=?,
+                    updated_at=?
+                WHERE id=?
+            """, (analysis_json, selected_ai_model, now, now, job_id))
+
+    def list_pending_analysis_jobs(self):
+        with self.connect() as con:
+            return con.execute(
+                "SELECT * FROM jobs WHERE COALESCE(analysis_status, 'PENDING') = 'PENDING' ORDER BY id ASC"
+            ).fetchall()
+
+    def list_failed_analysis_jobs(self):
+        with self.connect() as con:
+            return con.execute(
+                "SELECT * FROM jobs WHERE analysis_status = 'ANALYSIS_FAILED' ORDER BY id ASC"
+            ).fetchall()

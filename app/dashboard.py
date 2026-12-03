@@ -15,6 +15,8 @@ CONFIG_PATH = ROOT / "config.json"
 sys.path.insert(0, str(ROOT))
 from database.db import JobDatabase
 from core.scanner import scan_videos, sha256_file
+from core.ollama_client import OllamaClient
+from app.analysis_ui import AnalysisReportDialog, OllamaCheckWorker, VideoAnalysisWorker
 
 DEFAULT_CONFIG = {
     "folders": {
@@ -32,6 +34,14 @@ DEFAULT_CONFIG = {
         "analysis_model": "llava",
         "metadata_model": "qwen2.5:7b",
         "decision_model": "qwen2.5:7b",
+        "request_timeout_seconds": 120,
+    },
+    "analysis": {
+        "frame_interval_seconds": 5,
+        "max_frames": 20,
+        "max_frame_dimension": 1024,
+        "batch_size": 10,
+        "auto_analyze_on_scan": False,
     },
     "video": {
         "target_aspect_ratio": "9:16",
@@ -89,6 +99,9 @@ class Dashboard(QMainWindow):
         super().__init__()
         self.cfg = load_config()
         self.db = JobDatabase(ROOT / "database" / "autouploader.sqlite3")
+        self._active_analysis_jobs = set()
+        self._ollama_worker = None
+        self._analysis_worker = None
         self.setWindowTitle("AutoUploader")
         self.resize(1180, 790)
         self.setMinimumSize(980, 650)
@@ -137,6 +150,7 @@ class Dashboard(QMainWindow):
         self.tabs = QTabWidget()
         outer.addWidget(self.tabs, 1)
         self._dashboard_tab()
+        self._ai_analysis_tab()
         self._folders_tab()
         self._ai_tab()
         self._workflow_tab()
@@ -192,6 +206,73 @@ class Dashboard(QMainWindow):
         fl.addWidget(self.table)
         l.addWidget(f,1)
         self.tabs.addTab(page,"Dashboard")
+
+    def _ai_analysis_tab(self):
+        page = QWidget()
+        layout = QVBoxLayout(page)
+
+        # Ollama Status Panel
+        status_panel, status_layout = self.panel("Ollama status")
+        info_row = QHBoxLayout()
+        self.ollama_conn_label = QLabel("Status: Not checked")
+        self.ollama_url_label = QLabel(f"URL: {self.cfg['ollama']['base_url']}")
+        self.ollama_count_label = QLabel("Installed models: -")
+        self.ollama_model_label = QLabel(f"Analysis model: {self.cfg['ollama']['analysis_model']}")
+        for lbl in (self.ollama_conn_label, self.ollama_url_label, self.ollama_count_label, self.ollama_model_label):
+            info_row.addWidget(lbl)
+        status_layout.addLayout(info_row)
+
+        self.ollama_verify_label = QLabel("Verification: Not verified")
+        self.ollama_verify_label.setObjectName("muted")
+        self.ollama_verify_label.setWordWrap(True)
+        status_layout.addWidget(self.ollama_verify_label)
+
+        btn_row = QHBoxLayout()
+        self.btn_test_conn = QPushButton("Test Connection")
+        self.btn_refresh_models = QPushButton("Refresh Models")
+        self.btn_verify_models = QPushButton("Verify Configured Models")
+        self.btn_test_conn.clicked.connect(lambda: self._run_ollama_check("connection"))
+        self.btn_refresh_models.clicked.connect(lambda: self._run_ollama_check("models"))
+        self.btn_verify_models.clicked.connect(lambda: self._run_ollama_check("verify"))
+        for b in (self.btn_test_conn, self.btn_refresh_models, self.btn_verify_models):
+            btn_row.addWidget(b)
+        btn_row.addStretch()
+        status_layout.addLayout(btn_row)
+        layout.addWidget(status_panel)
+
+        # Video Analysis Queue
+        queue_panel, queue_layout = self.panel("Video analysis queue")
+        self.analysis_table = QTableWidget(0, 6)
+        self.analysis_table.setHorizontalHeaderLabels(
+            ["ID", "Filename", "Status", "Duration (s)", "Frames", "Result"]
+        )
+        self.analysis_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self.analysis_table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
+        self.analysis_table.setAlternatingRowColors(True)
+        self.analysis_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.analysis_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        queue_layout.addWidget(self.analysis_table)
+
+        action_row = QHBoxLayout()
+        self.btn_analyze_selected = QPushButton("Analyse Selected Video")
+        self.btn_analyze_pending = QPushButton("Analyse Pending Videos")
+        self.btn_retry_failed = QPushButton("Retry Failed Analysis")
+        self.btn_view_report = QPushButton("View Analysis Report")
+        self.btn_analyze_selected.clicked.connect(self.analyze_selected_video)
+        self.btn_analyze_pending.clicked.connect(self.analyze_pending_videos)
+        self.btn_retry_failed.clicked.connect(self.retry_failed_analyses)
+        self.btn_view_report.clicked.connect(self.view_analysis_report)
+        for b in (self.btn_analyze_selected, self.btn_analyze_pending, self.btn_retry_failed, self.btn_view_report):
+            action_row.addWidget(b)
+        action_row.addStretch()
+        queue_layout.addLayout(action_row)
+
+        self.analysis_progress_label = QLabel("Idle")
+        self.analysis_progress_label.setObjectName("muted")
+        queue_layout.addWidget(self.analysis_progress_label)
+        layout.addWidget(queue_panel, 1)
+
+        self.tabs.addTab(page, "AI Analysis")
 
     def _folder_field(self, form, label, key, is_file=False):
         row = QWidget()
@@ -388,6 +469,102 @@ class Dashboard(QMainWindow):
         except Exception as e:
             QMessageBox.critical(self,"Scan failed",str(e))
 
+    def _ollama_client(self):
+        ollama_cfg = self.cfg.get("ollama", {})
+        return OllamaClient(
+            base_url=ollama_cfg.get("base_url", "http://localhost:11434"),
+            timeout=int(ollama_cfg.get("request_timeout_seconds", 120)),
+        )
+
+    def _run_ollama_check(self, mode: str):
+        if self._ollama_worker and self._ollama_worker.isRunning():
+            return
+        self.ollama_verify_label.setText("Checking Ollama...")
+        self._ollama_worker = OllamaCheckWorker(self._ollama_client(), mode, self.cfg)
+        self._ollama_worker.finished_signal.connect(self._on_ollama_check_done)
+        self._ollama_worker.error_signal.connect(self._on_ollama_check_error)
+        self._ollama_worker.start()
+
+    def _on_ollama_check_done(self, data: dict):
+        mode = data.get("mode")
+        if mode == "connection":
+            conn = data["connection"]
+            models = data.get("models", [])
+            if conn["connected"]:
+                self.ollama_conn_label.setText(f"Status: Connected (v{conn.get('version') or '?'})")
+                self.ollama_count_label.setText(f"Installed models: {len(models)}")
+                self.ollama_verify_label.setText("Connection OK.")
+            else:
+                self.ollama_conn_label.setText("Status: Disconnected")
+                self.ollama_count_label.setText("Installed models: 0")
+                self.ollama_verify_label.setText(f"Error: {conn.get('error')}")
+        elif mode == "models":
+            models = data.get("models", [])
+            names = ", ".join(m["name"] for m in models[:8]) or "None"
+            self.ollama_conn_label.setText("Status: Connected")
+            self.ollama_count_label.setText(f"Installed models: {len(models)}")
+            self.ollama_verify_label.setText(f"Models: {names}")
+        elif mode == "verify":
+            res = data.get("verification", {})
+            parts = [f"{k}: {v['message']}" for k, v in res.items()]
+            self.ollama_verify_label.setText(" | ".join(parts))
+
+    def _on_ollama_check_error(self, err: str):
+        self.ollama_conn_label.setText("Status: Disconnected")
+        self.ollama_verify_label.setText(f"Error: {err}")
+
+    def _start_analysis_jobs(self, job_ids: list):
+        to_run = [jid for jid in job_ids if jid not in self._active_analysis_jobs]
+        if not to_run:
+            QMessageBox.information(self, "Analysis", "No eligible jobs to analyse (or already running).")
+            return
+        if self._analysis_worker and self._analysis_worker.isRunning():
+            QMessageBox.information(self, "Analysis", "An analysis batch is already running.")
+            return
+        self._active_analysis_jobs.update(to_run)
+        self.analysis_progress_label.setText(f"Starting analysis for {len(to_run)} job(s)...")
+        self._analysis_worker = VideoAnalysisWorker(self.db, self._ollama_client(), self.cfg, ROOT, to_run)
+        self._analysis_worker.progress_signal.connect(self._on_analysis_progress)
+        self._analysis_worker.finished_signal.connect(self._on_analysis_finished)
+        self._analysis_worker.start()
+
+    def _on_analysis_progress(self, job_id: int, status: str, message: str):
+        self.analysis_progress_label.setText(f"Job {job_id} [{status}]: {message}")
+        self.refresh_jobs()
+
+    def _on_analysis_finished(self, succeeded: int, failed: int):
+        self._active_analysis_jobs.clear()
+        self.refresh_jobs()
+        self.analysis_progress_label.setText(f"Finished: {succeeded} succeeded, {failed} failed.")
+
+    def analyze_selected_video(self):
+        row = self.analysis_table.currentRow()
+        if row < 0:
+            QMessageBox.information(self, "Select video", "Please select a video row first.")
+            return
+        job_id = int(self.analysis_table.item(row, 0).text())
+        self._start_analysis_jobs([job_id])
+
+    def analyze_pending_videos(self):
+        jobs = self.db.list_pending_analysis_jobs()
+        self._start_analysis_jobs([j["id"] for j in jobs])
+
+    def retry_failed_analyses(self):
+        jobs = self.db.list_failed_analysis_jobs()
+        self._start_analysis_jobs([j["id"] for j in jobs])
+
+    def view_analysis_report(self):
+        row = self.analysis_table.currentRow()
+        if row < 0:
+            QMessageBox.information(self, "Select video", "Please select a video row first.")
+            return
+        job_id = int(self.analysis_table.item(row, 0).text())
+        job = self.db.get_job(job_id)
+        if not job:
+            return
+        dlg = AnalysisReportDialog(job, self)
+        dlg.exec()
+
     def refresh_jobs(self):
         jobs=self.db.list_jobs()
         counts=self.db.count_by_status()
@@ -400,6 +577,16 @@ class Dashboard(QMainWindow):
             vals=[j["id"],j["filename"],j["status"],"Yes" if j["upload_verified"] else "No",j["updated_at"]]
             for c,val in enumerate(vals):
                 self.table.setItem(r,c,QTableWidgetItem(str(val or "")))
+        if hasattr(self, "analysis_table"):
+            self.analysis_table.setRowCount(len(jobs))
+            for r, j in enumerate(jobs):
+                a_status = j["analysis_status"] if "analysis_status" in j.keys() else "PENDING"
+                dur = j["video_duration"] if "video_duration" in j.keys() and j["video_duration"] is not None else "-"
+                frames = j["extracted_frame_count"] if "extracted_frame_count" in j.keys() and j["extracted_frame_count"] is not None else "-"
+                result_summary = "Ready" if (j["analysis_json"] if "analysis_json" in j.keys() else None) else (j["analysis_error"] if "analysis_error" in j.keys() and j["analysis_error"] else "-")
+                vals = [j["id"], j["filename"], a_status, dur, frames, result_summary]
+                for c, val in enumerate(vals):
+                    self.analysis_table.setItem(r, c, QTableWidgetItem(str(val or "")))
 
 def run_app():
     app=QApplication(sys.argv)

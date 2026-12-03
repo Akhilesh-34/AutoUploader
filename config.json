@@ -12,7 +12,15 @@
     "base_url": "http://localhost:11434",
     "analysis_model": "llava",
     "metadata_model": "qwen2.5:7b",
-    "decision_model": "qwen2.5:7b"
+    "decision_model": "qwen2.5:7b",
+    "request_timeout_seconds": 120
+  },
+  "analysis": {
+    "frame_interval_seconds": 5,
+    "max_frames": 20,
+    "max_frame_dimension": 1024,
+    "batch_size": 10,
+    "auto_analyze_on_scan": false
   },
   "video": {
     "target_aspect_ratio": "9:16",

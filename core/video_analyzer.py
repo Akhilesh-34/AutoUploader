@@ -1,0 +1,216 @@
+import json
+import shutil
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from core.frame_extractor import FrameExtractionError, extract_frames
+from core.logger import get_logger
+from core.ollama_client import OllamaClient, OllamaError
+
+logger = get_logger("autouploader.analyzer")
+
+ANALYSIS_PROMPT = """You are a professional video content analyst.
+
+You are analysing a sequence of frames extracted from a single video.
+
+Study the frames in chronological order and identify the visual content, objects, transformations, actions, scenes, and important events.
+
+Do not invent events that are not visible in the provided frames.
+
+If something is uncertain, explicitly indicate that it is uncertain.
+
+Analyse the video and return a structured report containing:
+
+1. Main subject
+2. Video category
+3. Scene description
+4. Visual transformation or action
+5. Important objects
+6. Background and environment
+7. Dominant colours
+8. Visual style
+9. Beginning-to-ending progression
+10. Most interesting visual moment
+11. Suggested YouTube Shorts content angle
+12. Potential content-quality issues
+13. Confidence level
+
+Return valid JSON only.
+
+Do not include Markdown code fences or additional explanations."""
+
+EXPECTED_KEYS = [
+    "main_subject",
+    "video_category",
+    "scene_description",
+    "visual_transformation_or_action",
+    "important_objects",
+    "background_and_environment",
+    "dominant_colours",
+    "visual_style",
+    "beginning_to_ending_progression",
+    "most_interesting_visual_moment",
+    "suggested_youtube_shorts_content_angle",
+    "potential_content_quality_issues",
+    "confidence_level",
+]
+
+
+class VideoAnalysisError(Exception):
+    """Raised when video analysis fails."""
+
+
+def _strip_code_fences(text: str) -> str:
+    cleaned = text.strip()
+    if cleaned.startswith("```"):
+        lines = cleaned.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        cleaned = "\n".join(lines).strip()
+    return cleaned
+
+
+def parse_and_validate_json(raw_text: str) -> Dict[str, Any]:
+    """Parse JSON from model output and verify it is a non-empty JSON object."""
+    cleaned = _strip_code_fences(raw_text)
+    parsed = json.loads(cleaned)
+    if not isinstance(parsed, dict) or not parsed:
+        raise ValueError("Model response is not a non-empty JSON object.")
+    return parsed
+
+
+class VideoAnalyzer:
+    """Coordinates frame extraction, Ollama vision analysis, and SQLite persistence."""
+
+    def __init__(self, db, client: OllamaClient, cfg: Dict[str, Any], root_dir: Path):
+        self.db = db
+        self.client = client
+        self.cfg = cfg
+        self.root_dir = Path(root_dir)
+
+    def _processing_dir(self, job_id: int) -> Path:
+        base = self.cfg.get("folders", {}).get("processing", "storage/processing")
+        p = Path(base).expanduser()
+        if not p.is_absolute():
+            p = (self.root_dir / p).resolve()
+        return p / str(job_id) / "frames"
+
+    def analyze_job(self, job_id: int, progress_cb=None) -> Dict[str, Any]:
+        """Run full Phase 2 analysis for a single job ID."""
+        job = self.db.get_job(job_id)
+        if not job:
+            raise VideoAnalysisError(f"Job {job_id} not found.")
+
+        video_path = Path(job["source_path"])
+        analysis_model = self.cfg.get("ollama", {}).get("analysis_model", "llava")
+        analysis_cfg = self.cfg.get("analysis", {})
+        interval = float(analysis_cfg.get("frame_interval_seconds", 5))
+        max_frames = int(analysis_cfg.get("max_frames", 20))
+        max_dim = int(analysis_cfg.get("max_frame_dimension", 1024))
+        batch_size = max(1, int(analysis_cfg.get("batch_size", 10)))
+        timeout = int(self.cfg.get("ollama", {}).get("request_timeout_seconds", 120))
+
+        frames_dir = self._processing_dir(job_id)
+
+        try:
+            if progress_cb:
+                progress_cb(job_id, "INSPECTING", "Inspecting video metadata...")
+            self.db.update_analysis_state(job_id, "INSPECTING", selected_ai_model=analysis_model)
+
+            if progress_cb:
+                progress_cb(job_id, "EXTRACTING_FRAMES", "Extracting representative frames...")
+            self.db.update_analysis_state(job_id, "EXTRACTING_FRAMES")
+
+            meta, frame_paths, timestamps = extract_frames(
+                video_path,
+                frames_dir,
+                interval_seconds=interval,
+                max_frames=max_frames,
+                max_dimension=max_dim,
+            )
+
+            self.db.update_video_metadata(
+                job_id,
+                duration=meta["duration"],
+                resolution=meta["resolution"],
+                fps=meta["fps"],
+                frame_count=len(frame_paths),
+            )
+
+            if progress_cb:
+                progress_cb(job_id, "ANALYSING", f"Analysing {len(frame_paths)} frame(s) with {analysis_model}...")
+            self.db.update_analysis_state(job_id, "ANALYSING")
+
+            # Send frames in batches if needed
+            selected_frames = frame_paths[:batch_size]
+            selected_ts = timestamps[:batch_size]
+            ts_note = ", ".join(f"{t:.2f}s" for t in selected_ts)
+            prompt = (
+                f"{ANALYSIS_PROMPT}\n\n"
+                f"Video metadata: duration={meta['duration']}s, resolution={meta['resolution']}, "
+                f"fps={meta['fps']}.\n"
+                f"Extracted frame timestamps in chronological order: [{ts_note}].\n"
+                f"Use snake_case keys: {', '.join(EXPECTED_KEYS)}."
+            )
+
+            raw_response = self.client.chat_with_images(
+                model=analysis_model,
+                prompt=prompt,
+                image_paths=selected_frames,
+                timeout=timeout,
+            )
+
+            try:
+                report = parse_and_validate_json(raw_response)
+            except (json.JSONDecodeError, ValueError) as first_err:
+                logger.warning("Initial JSON validation failed for job %s: %s. Attempting repair.", job_id, first_err)
+                repair_prompt = (
+                    "The previous response was not valid JSON. "
+                    "Convert it into valid JSON only, with no Markdown code fences or extra text. "
+                    f"Previous output:\n{raw_response[:2000]}"
+                )
+                repaired = self.client.chat_with_images(
+                    model=analysis_model,
+                    prompt=repair_prompt,
+                    image_paths=[],
+                    timeout=timeout,
+                )
+                try:
+                    report = parse_and_validate_json(repaired)
+                except (json.JSONDecodeError, ValueError) as second_err:
+                    self.db.update_analysis_state(
+                        job_id,
+                        "ANALYSIS_FAILED",
+                        analysis_error=f"Invalid JSON after repair attempt: {second_err}",
+                        analysis_raw_response=raw_response,
+                    )
+                    raise VideoAnalysisError(f"Invalid JSON from model after repair: {second_err}") from second_err
+
+            self.db.save_analysis_result(
+                job_id=job_id,
+                analysis_json=json.dumps(report, indent=2),
+                selected_ai_model=analysis_model,
+            )
+
+            # Clean up temporary frames only after successful save
+            if frames_dir.exists():
+                shutil.rmtree(frames_dir, ignore_errors=True)
+
+            if progress_cb:
+                progress_cb(job_id, "ANALYSIS_COMPLETED", "Analysis completed.")
+            return report
+
+        except (FrameExtractionError, OllamaError, VideoAnalysisError) as exc:
+            logger.error("Analysis failed for job %s: %s", job_id, exc)
+            self.db.update_analysis_state(job_id, "ANALYSIS_FAILED", analysis_error=str(exc))
+            if progress_cb:
+                progress_cb(job_id, "ANALYSIS_FAILED", str(exc))
+            raise VideoAnalysisError(str(exc)) from exc
+        except Exception as exc:
+            logger.exception("Unexpected analysis error for job %s", job_id)
+            self.db.update_analysis_state(job_id, "ANALYSIS_FAILED", analysis_error=str(exc))
+            if progress_cb:
+                progress_cb(job_id, "ANALYSIS_FAILED", str(exc))
+            raise VideoAnalysisError(str(exc)) from exc
