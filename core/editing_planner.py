@@ -205,7 +205,9 @@ class EditingPlanner:
                 progress_cb(job_id, "PLANNING", f"Generating editing plan with {decision_model}...")
 
             prompt = self._build_prompt(job)
-            raw_response = self.client.chat(model=decision_model, prompt=prompt, timeout=timeout)
+            raw_response = self.client.chat(
+                model=decision_model, prompt=prompt, timeout=timeout, think=False
+            )
             self.db.update_editing_plan_state(
                 job_id, "PLANNING", editing_plan_raw_response=raw_response
             )

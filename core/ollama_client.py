@@ -200,6 +200,7 @@ class OllamaClient:
         prompt: str,
         image_paths: List[Path],
         timeout: Optional[int] = None,
+        think: Optional[bool] = None,
     ) -> str:
         """Send a prompt and image files to Ollama's /api/chat endpoint."""
         encoded_images: List[str] = []
@@ -208,12 +209,13 @@ class OllamaClient:
             encoded_images.append(base64.b64encode(raw_bytes).decode("ascii"))
 
         logger.info(
-            "Sending %d image(s) to Ollama model '%s' (prompt %d chars)",
+            "Sending %d image(s) to Ollama model '%s' (prompt %d chars, think=%s)",
             len(encoded_images),
             model,
             len(prompt),
+            think,
         )
-        payload = {
+        payload: Dict[str, Any] = {
             "model": model,
             "messages": [
                 {
@@ -224,15 +226,34 @@ class OllamaClient:
             ],
             "stream": False,
         }
+        if think is not None:
+            payload["think"] = think
+
         data = self._request("POST", "/api/chat", payload=payload, timeout=timeout)
         if data.get("error"):
             raise OllamaError(f"Ollama API error: {data['error']}")
         message = data.get("message")
         if not isinstance(message, dict) or "content" not in message:
             raise OllamaError("Invalid /api/chat response: missing 'message.content'.")
+
+        thinking_len = len(str(message.get("thinking") or ""))
+        done_reason = data.get("done_reason")
+        prompt_tokens = data.get("prompt_eval_count")
+        eval_tokens = data.get("eval_count")
+        logger.info(
+            "Ollama response: done_reason=%s, thinking_len=%d, prompt_tokens=%s, eval_tokens=%s",
+            done_reason,
+            thinking_len,
+            prompt_tokens,
+            eval_tokens,
+        )
+
         content = str(message["content"])
         if not content.strip():
-            raise OllamaError("Ollama returned an empty response.")
+            raise OllamaError(
+                f"Ollama returned an empty response (done_reason={done_reason}, "
+                f"thinking_len={thinking_len}, eval_tokens={eval_tokens})."
+            )
         return content
 
     def chat(
@@ -240,6 +261,9 @@ class OllamaClient:
         model: str,
         prompt: str,
         timeout: Optional[int] = None,
+        think: Optional[bool] = None,
     ) -> str:
         """Send a text-only prompt to Ollama's /api/chat endpoint."""
-        return self.chat_with_images(model=model, prompt=prompt, image_paths=[], timeout=timeout)
+        return self.chat_with_images(
+            model=model, prompt=prompt, image_paths=[], timeout=timeout, think=think
+        )

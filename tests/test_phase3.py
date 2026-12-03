@@ -169,11 +169,35 @@ class TestEditingPlannerAndPersistence(unittest.TestCase):
             # 2. Retry succeeds and persists across DB reconnect
             client.chat.side_effect = [json.dumps(_sample_plan(editing_required=False))]
             planner.generate_plan(job_id)
+            self.assertEqual(client.chat.call_args.kwargs.get("think"), False)
             db2 = JobDatabase(t / "autouploader.sqlite3")
             reloaded = db2.get_job(job_id)
             self.assertEqual(reloaded["editing_plan_status"], "PLAN_READY")
             self.assertIsNotNone(reloaded["editing_plan_json"])
             self.assertEqual(reloaded["analysis_status"], "ANALYSIS_COMPLETED")
+
+    def test_ollama_think_false_and_empty_content_with_thinking(self):
+        from unittest.mock import patch
+
+        client = OllamaClient("http://localhost:11434", timeout=30)
+        captured_payloads = []
+
+        def fake_request(method, endpoint, payload=None, timeout=None):
+            captured_payloads.append(payload)
+            return {
+                "done_reason": "length",
+                "prompt_eval_count": 100,
+                "eval_count": 50,
+                "message": {"content": "", "thinking": "long internal reasoning"},
+            }
+
+        with patch.object(client, "_request", side_effect=fake_request):
+            with self.assertRaises(OllamaError) as ctx:
+                client.chat("qwen3.5:4b", "hello", think=False)
+
+        self.assertEqual(captured_payloads[0]["think"], False)
+        self.assertIn("thinking_len=23", str(ctx.exception))
+        self.assertIn("done_reason=length", str(ctx.exception))
 
 
 if __name__ == "__main__":
