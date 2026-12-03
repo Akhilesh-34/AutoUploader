@@ -118,6 +118,7 @@ class VideoAnalyzer:
         frames_dir = self._processing_dir(job_id)
 
         try:
+            self.db.reset_analysis_for_retry(job_id, selected_ai_model=analysis_model)
             if progress_cb:
                 progress_cb(job_id, "INSPECTING", f"Verifying vision model '{analysis_model}'...")
             vis = self.client.verify_vision_capability(analysis_model)
@@ -129,7 +130,6 @@ class VideoAnalyzer:
 
             if progress_cb:
                 progress_cb(job_id, "INSPECTING", "Inspecting video metadata...")
-            self.db.update_analysis_state(job_id, "INSPECTING", selected_ai_model=analysis_model)
 
             if progress_cb:
                 progress_cb(job_id, "EXTRACTING_FRAMES", "Extracting representative frames...")

@@ -31,10 +31,10 @@ DEFAULT_CONFIG = {
     },
     "ollama": {
         "base_url": "http://localhost:11434",
-        "analysis_model": "llava",
-        "metadata_model": "qwen2.5:7b",
-        "decision_model": "qwen2.5:7b",
-        "request_timeout_seconds": 120,
+        "analysis_model": "qwen2.5vl:7b",
+        "metadata_model": "qwen3.5:4b",
+        "decision_model": "qwen3.5:4b",
+        "request_timeout_seconds": 180,
     },
     "analysis": {
         "frame_interval_seconds": 5,

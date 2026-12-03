@@ -1,19 +1,20 @@
 {
   "folders": {
-    "raw": "storage/input",
-    "final": "storage/final",
+    "raw": "D:/Z_ AA/Z_Edits/After Action/Video",
+    "final": "D:/Z_ AA/Z_Edits/After Action/Final",
     "music": "storage/music",
     "assets": "storage/assets",
     "processing": "storage/processing",
     "published": "storage/published",
-    "failed": "storage/failed"
+    "failed": "storage/failed",
+    "recursive_scan": false
   },
   "ollama": {
     "base_url": "http://localhost:11434",
-    "analysis_model": "llava",
-    "metadata_model": "qwen2.5:7b",
-    "decision_model": "qwen2.5:7b",
-    "request_timeout_seconds": 120
+    "analysis_model": "qwen2.5vl:7b",
+    "metadata_model": "qwen3.5:4b",
+    "decision_model": "qwen3.5:4b",
+    "request_timeout_seconds": 180
   },
   "analysis": {
     "frame_interval_seconds": 5,

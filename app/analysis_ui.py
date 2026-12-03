@@ -128,14 +128,17 @@ class AnalysisReportDialog(QDialog):
 
             fields = [
                 ("Main subject", "main_subject"),
-                ("Category", "video_category"),
+                ("Video category", "video_category"),
                 ("Scene description", "scene_description"),
-                ("Transformation / action", "visual_transformation_or_action"),
+                ("Visual transformation or action", "visual_transformation_or_action"),
                 ("Important objects", "important_objects"),
+                ("Background and environment", "background_and_environment"),
+                ("Dominant colours", "dominant_colours"),
                 ("Visual style", "visual_style"),
                 ("Beginning-to-ending progression", "beginning_to_ending_progression"),
-                ("Interesting moments", "most_interesting_visual_moment"),
-                ("Content-quality issues", "potential_content_quality_issues"),
+                ("Most interesting visual moment", "most_interesting_visual_moment"),
+                ("Suggested YouTube Shorts content angle", "suggested_youtube_shorts_content_angle"),
+                ("Potential content-quality issues", "potential_content_quality_issues"),
                 ("Confidence level", "confidence_level"),
             ]
             for label, key in fields:

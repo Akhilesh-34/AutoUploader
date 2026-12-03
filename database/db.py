@@ -99,6 +99,22 @@ class JobDatabase:
         with self.connect() as con:
             return con.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
 
+    def reset_analysis_for_retry(self, job_id, selected_ai_model=None):
+        """Reset transient analysis fields before a new attempt while preserving video metadata."""
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as con:
+            con.execute("""
+                UPDATE jobs
+                SET analysis_status='INSPECTING',
+                    selected_ai_model=COALESCE(?, selected_ai_model),
+                    analysis_error=NULL,
+                    analysis_raw_response=NULL,
+                    analysis_json=NULL,
+                    analysis_updated_at=?,
+                    updated_at=?
+                WHERE id=?
+            """, (selected_ai_model, now, now, job_id))
+
     def update_analysis_state(
         self,
         job_id,

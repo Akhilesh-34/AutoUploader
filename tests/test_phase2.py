@@ -217,12 +217,35 @@ class TestDatabaseAndAnalyzer(unittest.TestCase):
                 analyzer.analyze_job(job_id)
             self.assertEqual(db.get_job(job_id)["analysis_status"], "ANALYSIS_FAILED")
 
-            # Simulate model unavailable failure
+            # Simulate model unavailable failure on retry: stale JSON and raw response must be cleared
             client.verify_vision_capability.return_value = {"vision_supported": True, "reason": "ok"}
             client.chat_with_images.side_effect = OllamaError("model unavailable")
             with self.assertRaises(VideoAnalysisError):
                 analyzer.analyze_job(job_id)
-            self.assertEqual(db.get_job(job_id)["analysis_status"], "ANALYSIS_FAILED")
+            failed_job = db.get_job(job_id)
+            self.assertEqual(failed_job["analysis_status"], "ANALYSIS_FAILED")
+            self.assertIsNone(failed_job["analysis_json"])
+            self.assertIsNone(failed_job["analysis_raw_response"])
+
+            # Successful retry saves fresh JSON with all 13 fields and persists across DB reconnect
+            fresh_payload = dict(valid_payload)
+            fresh_payload["main_subject"] = "dog"
+            client.chat_with_images.side_effect = [json.dumps(fresh_payload)]
+            analyzer.analyze_job(job_id)
+            db_reopened = JobDatabase(t / "autouploader.sqlite3")
+            reloaded = db_reopened.get_job(job_id)
+            self.assertEqual(reloaded["analysis_status"], "ANALYSIS_COMPLETED")
+            parsed_reloaded = json.loads(reloaded["analysis_json"])
+            self.assertEqual(parsed_reloaded["main_subject"], "dog")
+            self.assertEqual(len(parsed_reloaded), 13)
+
+    def test_model_defaults(self):
+        from app.dashboard import DEFAULT_CONFIG
+        ollama_defaults = DEFAULT_CONFIG["ollama"]
+        self.assertEqual(ollama_defaults["analysis_model"], "qwen2.5vl:7b")
+        self.assertEqual(ollama_defaults["metadata_model"], "qwen3.5:4b")
+        self.assertEqual(ollama_defaults["decision_model"], "qwen3.5:4b")
+        self.assertEqual(ollama_defaults["request_timeout_seconds"], 180)
 
 
 if __name__ == "__main__":
