@@ -6,6 +6,7 @@ from typing import Any, Dict, List
 from PyQt6.QtCore import QDateTime, Qt, QThread, pyqtSignal
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QDateTimeEdit,
@@ -118,7 +119,7 @@ class MetadataWorker(QThread):
     finished_signal = pyqtSignal(dict)
     error_signal = pyqtSignal(str)
 
-    def __init__(self, cfg: Dict[str, Any], filename: str, duration: float, resolution: str, user_topic: str, frame_path=None):
+    def __init__(self, cfg: Dict[str, Any], filename: str, duration: float, resolution: str, user_topic: str, frame_path=None, section: str = "full"):
         super().__init__()
         self.cfg = cfg
         self.filename = filename
@@ -126,6 +127,7 @@ class MetadataWorker(QThread):
         self.resolution = resolution
         self.user_topic = user_topic
         self.frame_path = frame_path
+        self.section = section
 
     def run(self):
         try:
@@ -141,7 +143,9 @@ class MetadataWorker(QThread):
                 resolution=self.resolution,
                 user_topic=self.user_topic,
                 frame_path=self.frame_path,
+                section=self.section,
             )
+            res["_section"] = self.section
             self.finished_signal.emit(res)
         except MetadataGenerationError as exc:
             self.error_signal.emit(str(exc))
@@ -261,22 +265,41 @@ class VideosTab(QWidget):
         self.topic_edit = QLineEdit()
         self.topic_edit.setPlaceholderText("Optional short description/topic to guide local Ollama metadata...")
         meta_btn_row = QHBoxLayout()
-        self.btn_gen_meta = QPushButton("Generate AI Metadata")
+        self.btn_gen_meta = QPushButton("Generate Metadata")
+        self.btn_regen_titles = QPushButton("Regenerate Titles")
+        self.btn_regen_desc = QPushButton("Regenerate Description")
+        self.btn_regen_kw = QPushButton("Regenerate Keywords")
+        self.btn_copy_meta = QPushButton("Copy Metadata")
         self.btn_save_meta = QPushButton("Save Metadata")
-        self.btn_gen_meta.clicked.connect(self.generate_ai_metadata)
+        self.btn_gen_meta.clicked.connect(lambda: self.generate_ai_metadata("full"))
+        self.btn_regen_titles.clicked.connect(lambda: self.generate_ai_metadata("titles"))
+        self.btn_regen_desc.clicked.connect(lambda: self.generate_ai_metadata("description"))
+        self.btn_regen_kw.clicked.connect(lambda: self.generate_ai_metadata("keywords"))
+        self.btn_copy_meta.clicked.connect(self.copy_metadata)
         self.btn_save_meta.clicked.connect(self.save_metadata_only)
-        meta_btn_row.addWidget(self.btn_gen_meta)
-        meta_btn_row.addWidget(self.btn_save_meta)
+        for b in (
+            self.btn_gen_meta,
+            self.btn_regen_titles,
+            self.btn_regen_desc,
+            self.btn_regen_kw,
+            self.btn_copy_meta,
+            self.btn_save_meta,
+        ):
+            meta_btn_row.addWidget(b)
         meta_btn_row.addStretch()
 
         self.title_suggestions = QComboBox()
         self.title_suggestions.currentTextChanged.connect(lambda txt: self.title_edit.setText(txt) if txt else None)
         self.title_edit = QLineEdit()
+        self.title_count_lbl = QLabel("0/100")
+        self.title_edit.textChanged.connect(lambda t: self.title_count_lbl.setText(f"{len(t)}/100"))
         self.desc_edit = QTextEdit()
         self.desc_edit.setMaximumHeight(65)
         self.tags_edit = QLineEdit()
         self.yt_tags_edit = QLineEdit()
         self.yt_tags_edit.setPlaceholderText("Comma-separated YouTube search tags")
+        self.keywords_lbl = QLabel("Primary: - | Quality: -")
+        self.keywords_lbl.setWordWrap(True)
         self.cat_edit = QLineEdit("22")
         self.vis_combo = QComboBox()
         self.vis_combo.addItems(["public", "unlisted", "private"])
@@ -287,9 +310,11 @@ class VideosTab(QWidget):
         form.addRow("", meta_btn_row)
         form.addRow("Title suggestions", self.title_suggestions)
         form.addRow("Title", self.title_edit)
+        form.addRow("Title length", self.title_count_lbl)
         form.addRow("Description", self.desc_edit)
         form.addRow("Hashtags", self.tags_edit)
         form.addRow("YouTube tags", self.yt_tags_edit)
+        form.addRow("SEO & Quality", self.keywords_lbl)
         form.addRow("Category ID", self.cat_edit)
         form.addRow("Visibility", self.vis_combo)
         form.addRow("Schedule Time", self.sched_dt)
@@ -343,7 +368,7 @@ class VideosTab(QWidget):
             self.yt_tags_edit.setText(job["tags"] or "" if "tags" in job.keys() else "")
             self.cat_edit.setText(job["category_id"] or "22" if "category_id" in job.keys() else "22")
 
-    def generate_ai_metadata(self):
+    def generate_ai_metadata(self, section: str = "full"):
         ids = self._selected_job_ids()
         if not ids:
             QMessageBox.information(self, "Select video", "Select a video first.")
@@ -354,13 +379,16 @@ class VideosTab(QWidget):
         if not job:
             return
         self.btn_gen_meta.setEnabled(False)
-        self.dashboard.set_progress_text(f"Generating AI metadata for {job['filename']}...")
+        self.dashboard.set_progress_text(f"Generating AI metadata ({section}) for {job['filename']}...")
+        thumb = job["thumbnail_path"] if "thumbnail_path" in job.keys() else None
         self._meta_worker = MetadataWorker(
             self.dashboard.cfg,
             job["filename"],
             float(job["video_duration"] or 0.0),
             str(job["resolution"] or "unknown"),
             self.topic_edit.text().strip(),
+            frame_path=thumb,
+            section=section,
         )
         self._meta_worker.finished_signal.connect(self._on_meta_done)
         self._meta_worker.error_signal.connect(self._on_meta_err)
@@ -368,14 +396,33 @@ class VideosTab(QWidget):
 
     def _on_meta_done(self, res: dict):
         self.btn_gen_meta.setEnabled(True)
-        self.title_suggestions.clear()
-        self.title_suggestions.addItems([str(t) for t in (res.get("title_options") or [])])
-        self.title_edit.setText(str(res.get("recommended_title") or ""))
-        self.desc_edit.setPlainText(str(res.get("description") or ""))
-        self.tags_edit.setText(" ".join(str(h) for h in (res.get("hashtags") or [])))
-        self.yt_tags_edit.setText(", ".join(str(t) for t in (res.get("tags") or [])))
-        self.cat_edit.setText(str(res.get("suggested_category") or "22"))
+        sec = res.get("_section", "full")
+        if sec in {"full", "titles"}:
+            self.title_suggestions.clear()
+            self.title_suggestions.addItems([str(t) for t in (res.get("title_options") or [])])
+            self.title_edit.setText(str(res.get("recommended_title") or ""))
+        if sec in {"full", "description"}:
+            self.desc_edit.setPlainText(str(res.get("description") or ""))
+            self.tags_edit.setText(" ".join(str(h) for h in (res.get("hashtags") or [])))
+        if sec in {"full", "keywords"}:
+            self.yt_tags_edit.setText(", ".join(str(t) for t in (res.get("tags") or [])))
+        if sec == "full":
+            self.cat_edit.setText(str(res.get("suggested_category") or "22"))
+        qa = res.get("quality_assessment") or {}
+        self.keywords_lbl.setText(
+            f"Primary: {res.get('primary_keyword', '-')} | Quality: {qa.get('score', '-')}/100"
+        )
         self.dashboard.set_progress_text("AI metadata generated. Review and click Save Metadata.")
+
+    def copy_metadata(self):
+        text = (
+            f"Title: {self.title_edit.text()}\n\n"
+            f"Description:\n{self.desc_edit.toPlainText()}\n\n"
+            f"Hashtags: {self.tags_edit.text()}\n"
+            f"Tags: {self.yt_tags_edit.text()}"
+        )
+        QApplication.clipboard().setText(text)
+        self.dashboard.set_progress_text("Metadata copied to clipboard.")
 
     def _on_meta_err(self, err: str):
         self.btn_gen_meta.setEnabled(True)

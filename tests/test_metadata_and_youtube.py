@@ -21,17 +21,34 @@ class TestMetadataAndYouTube(unittest.TestCase):
         gen = MetadataGenerator(client, cfg)
 
         valid = {
-            "title_options": ["Title 1", "Title 2", "Title 3"],
-            "recommended_title": "Title 1",
-            "description": "Wood carving showcase.",
-            "hashtags": ["#shorts", "#woodcarving"],
-            "tags": ["wood carving", "shorts"],
+            "title_options": [
+                "Hand Carving Wooden Elephant",
+                "How This Wood Block Becomes an Elephant",
+                "Wooden Elephant Carving Process",
+                "Carving a Miniature Elephant from Wood",
+                "Hand-Carved Wooden Elephant Transformation",
+            ],
+            "recommended_title": "Hand-Carved Wooden Elephant Transformation",
+            "description": "Watch a raw block of wood shaped into a detailed elephant.\n\n#woodcarving #shorts",
+            "primary_keyword": "wooden elephant carving",
+            "secondary_keywords": ["wood carving", "hand carved", "woodworking", "miniature carving", "craft"],
+            "related_search_phrases": ["how to carve wood elephant"],
+            "long_tail_terms": ["hand carving wooden elephant shorts"],
+            "hashtags": ["#woodcarving", "#woodworking", "#shorts"],
+            "tags": ["wooden elephant carving", "woodworking", "hand carved"],
             "suggested_category": "22",
-            "pinned_comment": "Which part did you like most?",
+            "suggested_language": "en",
+            "pinned_comment": "Which detail stood out most?",
+            "content_summary": "A woodcarver shapes an elephant from a block of wood.",
+            "topic_classification": "Woodworking & Crafts",
+            "quality_assessment": {"score": 92, "strengths": ["Clear topic"], "improvements": [], "warnings": []},
         }
         client.chat.return_value = json.dumps(valid)
         res = gen.generate_metadata("clip.mp4", 10.0, "1080x1920", user_topic="wood carving")
-        self.assertEqual(res["recommended_title"], "Title 1")
+        self.assertEqual(res["recommended_title"], "Hand-Carved Wooden Elephant Transformation")
+        self.assertEqual(len(res["title_options"]), 5)
+        self.assertEqual(res["quality_assessment"]["score"], 92)
+        self.assertFalse(res["visual_analysis_used"])
         self.assertEqual(client.chat.call_args.kwargs.get("response_format"), "json")
         self.assertEqual(client.chat.call_args.kwargs.get("think"), False)
 
