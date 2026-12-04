@@ -26,10 +26,11 @@ from PyQt6.QtWidgets import (
 )
 
 from core.cleanup_manager import CleanupError, safe_cleanup_job
+from core.media_probe import MediaProbeError, probe_media
 from core.metadata_generator import MetadataGenerationError, MetadataGenerator
 from core.ollama_client import OllamaClient
 from core.video_scanner import scan_raw_folder
-from core.watermark_processor import WatermarkError, apply_watermark
+from core.watermark_processor import WatermarkError, apply_watermark, select_watermark_profile
 from core.youtube_client import YouTubeClient, YouTubeUploadError
 
 
@@ -94,17 +95,25 @@ class WatermarkWorker(QThread):
                 continue
             self.progress_signal.emit(f"Watermarking {job['filename']}...")
             try:
+                src_p = Path(job["source_path"])
+                ffprobe_p = ffmpeg_cfg.get("ffprobe_path") or None
+                try:
+                    meta = probe_media(src_p, ffprobe_path=ffprobe_p)
+                    w, h = int(meta.get("width") or 1920), int(meta.get("height") or 1080)
+                except MediaProbeError:
+                    w, h = 1920, 1080
+                prof = select_watermark_profile(w, h, self.cfg)
                 res = apply_watermark(
-                    source_path=Path(job["source_path"]),
+                    source_path=src_p,
                     watermark_path=wm_path,
                     output_dir=final_dir,
-                    position=wm_cfg.get("position", "bottom-right"),
-                    scale_percent=float(wm_cfg.get("scale_percent", 18.0)),
-                    opacity=float(wm_cfg.get("opacity", 0.85)),
-                    margin_x=int(wm_cfg.get("margin_x", 24)),
-                    margin_y=int(wm_cfg.get("margin_y", 24)),
+                    position=prof["position"],
+                    scale_percent=prof["scale_percent"],
+                    opacity=prof["opacity"],
+                    margin_x_percent=prof.get("margin_x_percent"),
+                    margin_y_percent=prof.get("margin_y_percent"),
                     ffmpeg_path=ffmpeg_cfg.get("ffmpeg_path") or None,
-                    ffprobe_path=ffmpeg_cfg.get("ffprobe_path") or None,
+                    ffprobe_path=ffprobe_p,
                     overwrite=self.overwrite,
                 )
                 self.db.update_watermark_result(jid, res["output_path"], "PROCESSED")

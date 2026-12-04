@@ -28,6 +28,31 @@ def _overlay_coords(position: str, mx: int, my: int) -> str:
     return f"W-w-{mx}:H-h-{my}"
 
 
+def select_watermark_profile(width: int, height: int, cfg: Dict[str, Any]) -> Dict[str, Any]:
+    """Select Landscape/Square or Portrait watermark profile based on video dimensions."""
+    landscape = cfg.get("watermark", {})
+    if height > width:
+        portrait = cfg.get("watermark_portrait", {})
+        return {
+            "orientation": "portrait",
+            "position": portrait.get("position", "bottom-right"),
+            "scale_percent": float(portrait.get("scale_percent", 9.0)),
+            "opacity": float(portrait.get("opacity", landscape.get("opacity", 0.85))),
+            "margin_x_percent": float(portrait.get("margin_x_percent", 4.0)),
+            "margin_y_percent": float(portrait.get("margin_y_percent", 5.0)),
+        }
+    return {
+        "orientation": "landscape" if width > height else "square",
+        "position": landscape.get("position", "bottom-right"),
+        "scale_percent": float(landscape.get("scale_percent", 18.0)),
+        "opacity": float(landscape.get("opacity", 0.85)),
+        "margin_x_percent": float(landscape.get("margin_x_percent", 2.0)),
+        "margin_y_percent": float(landscape.get("margin_y_percent", 2.0)),
+        "margin_x": landscape.get("margin_x"),
+        "margin_y": landscape.get("margin_y"),
+    }
+
+
 def apply_watermark(
     source_path: Path,
     watermark_path: Path,
@@ -37,6 +62,8 @@ def apply_watermark(
     opacity: float = 0.85,
     margin_x: int = 24,
     margin_y: int = 24,
+    margin_x_percent: Optional[float] = None,
+    margin_y_percent: Optional[float] = None,
     ffmpeg_path: Optional[str] = None,
     ffprobe_path: Optional[str] = None,
     overwrite: bool = False,
@@ -67,7 +94,11 @@ def apply_watermark(
     temp_output = out_dir / f".tmp_wm_{uuid.uuid4().hex[:8]}{src.suffix}"
     scale_frac = max(0.02, min(0.95, float(scale_percent) / 100.0))
     alpha = max(0.05, min(1.0, float(opacity)))
-    coords = _overlay_coords(position, int(margin_x), int(margin_y))
+    src_w = int(src_meta.get("width") or 0)
+    src_h = int(src_meta.get("height") or 0)
+    px_mx = round(src_w * float(margin_x_percent) / 100.0) if (margin_x_percent is not None and src_w > 0) else int(margin_x)
+    px_my = round(src_h * float(margin_y_percent) / 100.0) if (margin_y_percent is not None and src_h > 0) else int(margin_y)
+    coords = _overlay_coords(position, px_mx, px_my)
 
     filter_complex = (
         f"[1:v][0:v]scale2ref=w=main_w*{scale_frac:.4f}:h=-1[wm][base];"

@@ -90,8 +90,8 @@ class SettingsTab(QWidget):
         )
         layout.addWidget(f_box)
 
-        # Watermark
-        w_box = QGroupBox("Watermark (Fixed Position & Size)")
+        # Watermark — Landscape & Portrait profiles
+        w_box = QGroupBox("Landscape Watermark (and Square)")
         w_form = QFormLayout(w_box)
         wm_cfg = cfg.get("watermark", {})
         self.wm_pos = QComboBox()
@@ -104,18 +104,44 @@ class SettingsTab(QWidget):
         self.wm_opacity.setRange(0.05, 1.0)
         self.wm_opacity.setSingleStep(0.05)
         self.wm_opacity.setValue(float(wm_cfg.get("opacity", 0.85)))
-        self.wm_mx = QSpinBox()
-        self.wm_mx.setRange(0, 500)
-        self.wm_mx.setValue(int(wm_cfg.get("margin_x", 24)))
-        self.wm_my = QSpinBox()
-        self.wm_my.setRange(0, 500)
-        self.wm_my.setValue(int(wm_cfg.get("margin_y", 24)))
+        self.wm_mx = QDoubleSpinBox()
+        self.wm_mx.setRange(0.0, 40.0)
+        self.wm_mx.setValue(float(wm_cfg.get("margin_x_percent", 2.0)))
+        self.wm_my = QDoubleSpinBox()
+        self.wm_my.setRange(0.0, 40.0)
+        self.wm_my.setValue(float(wm_cfg.get("margin_y_percent", 2.0)))
         w_form.addRow("Position", self.wm_pos)
         w_form.addRow("Width / Scale (%)", self.wm_scale)
         w_form.addRow("Opacity", self.wm_opacity)
-        w_form.addRow("Horizontal margin (px)", self.wm_mx)
-        w_form.addRow("Vertical margin (px)", self.wm_my)
+        w_form.addRow("Horizontal margin (%)", self.wm_mx)
+        w_form.addRow("Vertical margin (%)", self.wm_my)
         layout.addWidget(w_box)
+
+        wp_box = QGroupBox("Portrait / Shorts Watermark")
+        wp_form = QFormLayout(wp_box)
+        wmp_cfg = cfg.get("watermark_portrait", {})
+        self.wmp_pos = QComboBox()
+        self.wmp_pos.addItems(["bottom-right", "bottom-left", "top-right", "top-left"])
+        self.wmp_pos.setCurrentText(wmp_cfg.get("position", "bottom-right"))
+        self.wmp_scale = QDoubleSpinBox()
+        self.wmp_scale.setRange(2.0, 95.0)
+        self.wmp_scale.setValue(float(wmp_cfg.get("scale_percent", 9.0)))
+        self.wmp_opacity = QDoubleSpinBox()
+        self.wmp_opacity.setRange(0.05, 1.0)
+        self.wmp_opacity.setSingleStep(0.05)
+        self.wmp_opacity.setValue(float(wmp_cfg.get("opacity", wm_cfg.get("opacity", 0.85))))
+        self.wmp_mx = QDoubleSpinBox()
+        self.wmp_mx.setRange(0.0, 40.0)
+        self.wmp_mx.setValue(float(wmp_cfg.get("margin_x_percent", 4.0)))
+        self.wmp_my = QDoubleSpinBox()
+        self.wmp_my.setRange(0.0, 40.0)
+        self.wmp_my.setValue(float(wmp_cfg.get("margin_y_percent", 5.0)))
+        wp_form.addRow("Position", self.wmp_pos)
+        wp_form.addRow("Width / Scale (%)", self.wmp_scale)
+        wp_form.addRow("Opacity", self.wmp_opacity)
+        wp_form.addRow("Horizontal margin (%)", self.wmp_mx)
+        wp_form.addRow("Vertical margin (%)", self.wmp_my)
+        layout.addWidget(wp_box)
 
         # YouTube & Cleanup & General
         y_box = QGroupBox("YouTube, Cleanup & General")
@@ -268,8 +294,15 @@ class SettingsTab(QWidget):
             "position": self.wm_pos.currentText(),
             "scale_percent": self.wm_scale.value(),
             "opacity": self.wm_opacity.value(),
-            "margin_x": self.wm_mx.value(),
-            "margin_y": self.wm_my.value(),
+            "margin_x_percent": self.wm_mx.value(),
+            "margin_y_percent": self.wm_my.value(),
+        }
+        candidate["watermark_portrait"] = {
+            "position": self.wmp_pos.currentText(),
+            "scale_percent": self.wmp_scale.value(),
+            "opacity": self.wmp_opacity.value(),
+            "margin_x_percent": self.wmp_mx.value(),
+            "margin_y_percent": self.wmp_my.value(),
         }
         candidate["youtube"]["visibility"] = self.vis_combo.currentText()
         candidate["youtube"]["made_for_kids"] = self.made_for_kids.isChecked()

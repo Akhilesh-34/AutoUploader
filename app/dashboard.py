@@ -39,8 +39,15 @@ DEFAULT_CONFIG = {
         "position": "bottom-right",
         "scale_percent": 18.0,
         "opacity": 0.85,
-        "margin_x": 24,
-        "margin_y": 24,
+        "margin_x_percent": 2.0,
+        "margin_y_percent": 2.0,
+    },
+    "watermark_portrait": {
+        "position": "bottom-right",
+        "scale_percent": 9.0,
+        "opacity": 0.85,
+        "margin_x_percent": 4.0,
+        "margin_y_percent": 5.0,
     },
     "ffmpeg": {
         "ffmpeg_path": "",

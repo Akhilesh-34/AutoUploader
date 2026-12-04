@@ -15,7 +15,7 @@ from app.dashboard import Dashboard
 from core.cleanup_manager import CleanupError, safe_cleanup_job
 from core.scanner import sha256_file
 from core.video_scanner import scan_raw_folder
-from core.watermark_processor import WatermarkError, apply_watermark
+from core.watermark_processor import WatermarkError, apply_watermark, select_watermark_profile
 from core.youtube_client import YouTubeClient, YouTubeUploadError
 from database.db import JobDatabase
 
@@ -118,6 +118,25 @@ class TestSimplifiedWorkflow(unittest.TestCase):
             yt = YouTubeClient(t / "cs.json", t / "tok.json")
             with self.assertRaises(YouTubeUploadError):
                 yt.upload_video(vid, "Title", "Desc", publish_at="2020-01-01T00:00:00Z")
+
+    def test_orientation_aware_watermark_profile_selection(self):
+        cfg = {
+            "watermark": {"position": "bottom-right", "scale_percent": 18.0, "opacity": 0.85, "margin_x_percent": 2.0, "margin_y_percent": 2.0},
+            "watermark_portrait": {"position": "bottom-right", "scale_percent": 9.0, "opacity": 0.85, "margin_x_percent": 4.0, "margin_y_percent": 5.0},
+        }
+        land = select_watermark_profile(1920, 1080, cfg)
+        self.assertEqual(land["orientation"], "landscape")
+        self.assertEqual(land["scale_percent"], 18.0)
+
+        port = select_watermark_profile(2160, 3840, cfg)
+        self.assertEqual(port["orientation"], "portrait")
+        self.assertEqual(port["scale_percent"], 9.0)
+        self.assertEqual(port["margin_x_percent"], 4.0)
+        self.assertEqual(port["margin_y_percent"], 5.0)
+
+        sq = select_watermark_profile(1080, 1080, cfg)
+        self.assertEqual(sq["orientation"], "square")
+        self.assertEqual(sq["scale_percent"], 18.0)
 
 
 if __name__ == "__main__":
