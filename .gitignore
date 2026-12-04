@@ -6,3 +6,7 @@ logs/*
 storage/processing/*
 storage/published/*
 storage/failed/*
+
+storage/youtube/credentials/
+config/client_secrets.json
+config/youtube_token.json

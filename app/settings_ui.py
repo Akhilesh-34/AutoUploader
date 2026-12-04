@@ -1,6 +1,7 @@
 import copy
 from pathlib import Path
 
+from PyQt6.QtCore import QThread, pyqtSignal
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -19,6 +20,26 @@ from PyQt6.QtWidgets import (
 )
 
 from core.youtube_client import YouTubeClient, YouTubeUploadError
+
+
+class YouTubeAuthWorker(QThread):
+    finished_signal = pyqtSignal(dict)
+    error_signal = pyqtSignal(str)
+
+    def __init__(self, client_secrets: Path, mode: str = "connect"):
+        super().__init__()
+        self.client_secrets = client_secrets
+        self.mode = mode
+
+    def run(self):
+        yt = YouTubeClient(self.client_secrets)
+        try:
+            info = yt.authenticate() if self.mode == "connect" else yt.get_channel_info()
+            self.finished_signal.emit(info)
+        except YouTubeUploadError as exc:
+            self.error_signal.emit(str(exc))
+        except Exception as exc:
+            self.error_signal.emit(str(exc))
 
 
 class SettingsTab(QWidget):
@@ -112,7 +133,18 @@ class SettingsTab(QWidget):
         yt_btn_row.addWidget(yt_disc_btn)
         yt_btn_row.addWidget(yt_test_btn)
         yt_btn_row.addWidget(yt_guide_btn)
-        self.yt_status = QLabel("Connected" if (self.dashboard.root_dir / "config" / "youtube_token.json").is_file() else "Not connected")
+        yt_cfg = cfg.get("youtube", {})
+        secrets_path = self.dashboard.root_dir / "storage" / "youtube" / "credentials" / "client_secrets.json"
+        creds_ok = "Found" if secrets_path.is_file() else "Missing (see OAuth Setup Guide)"
+        self.yt_creds_label = QLabel(f"OAuth credentials: {creds_ok}")
+        y_form.addRow("Credentials file", self.yt_creds_label)
+
+        if yt_cfg.get("connected") and yt_cfg.get("channel_title"):
+            status_txt = f"Connected: {yt_cfg.get('channel_title')} ({yt_cfg.get('channel_id')}) | Last check: {yt_cfg.get('last_checked_at', '-')}"
+        else:
+            status_txt = "YouTube account: Not connected"
+        self.yt_status = QLabel(status_txt)
+        self.yt_status.setWordWrap(True)
         y_form.addRow(self.yt_status, yt_btn_row)
 
         self.vis_combo = QComboBox()
@@ -143,42 +175,63 @@ class SettingsTab(QWidget):
         layout.addWidget(save_btn)
         layout.addStretch()
 
+    def _secrets_path(self) -> Path:
+        return self.dashboard.root_dir / "storage" / "youtube" / "credentials" / "client_secrets.json"
+
     def connect_youtube(self):
-        yt = YouTubeClient(
-            self.dashboard.root_dir / "config" / "client_secrets.json",
-            self.dashboard.root_dir / "config" / "youtube_token.json",
-        )
-        try:
-            yt.authenticate()
-            self.yt_status.setText("Connected")
-            QMessageBox.information(self, "YouTube Connected", "OAuth authentication succeeded.")
-        except YouTubeUploadError as exc:
-            QMessageBox.critical(self, "OAuth Failed", str(exc))
+        if hasattr(self, "_yt_worker") and self._yt_worker and self._yt_worker.isRunning():
+            return
+        self.yt_status.setText("Opening browser for Google OAuth...")
+        self._yt_worker = YouTubeAuthWorker(self._secrets_path(), mode="connect")
+        self._yt_worker.finished_signal.connect(self._on_yt_success)
+        self._yt_worker.error_signal.connect(self._on_yt_error)
+        self._yt_worker.start()
 
     def disconnect_youtube(self):
-        yt = YouTubeClient(
-            self.dashboard.root_dir / "config" / "client_secrets.json",
-            self.dashboard.root_dir / "config" / "youtube_token.json",
-        )
-        yt.disconnect()
-        self.yt_status.setText("Not connected")
-        QMessageBox.information(self, "Disconnected", "YouTube token removed.")
+        yt = YouTubeClient(self._secrets_path())
+        try:
+            yt.disconnect()
+        except YouTubeUploadError as exc:
+            QMessageBox.warning(self, "Disconnect", str(exc))
+            return
+        self.dashboard.cfg.setdefault("youtube", {}).update({
+            "connected": False,
+            "channel_id": None,
+            "channel_title": None,
+            "last_checked_at": None,
+        })
+        self.yt_status.setText("YouTube account: Not connected")
+        QMessageBox.information(self, "Disconnected", "YouTube token removed from Windows Credential Manager.")
 
     def test_youtube_connection(self):
-        yt = YouTubeClient(
-            self.dashboard.root_dir / "config" / "client_secrets.json",
-            self.dashboard.root_dir / "config" / "youtube_token.json",
+        if hasattr(self, "_yt_worker") and self._yt_worker and self._yt_worker.isRunning():
+            return
+        self.yt_status.setText("Verifying YouTube connection...")
+        self._yt_worker = YouTubeAuthWorker(self._secrets_path(), mode="test")
+        self._yt_worker.finished_signal.connect(self._on_yt_success)
+        self._yt_worker.error_signal.connect(self._on_yt_error)
+        self._yt_worker.start()
+
+    def _on_yt_success(self, info: dict):
+        self.dashboard.cfg.setdefault("youtube", {}).update({
+            "connected": True,
+            "channel_id": info.get("channel_id"),
+            "channel_title": info.get("channel_title"),
+            "last_checked_at": info.get("checked_at"),
+        })
+        self.yt_status.setText(
+            f"Connected: {info.get('channel_title')} ({info.get('channel_id')}) | "
+            f"Last check: {info.get('checked_at')}"
         )
-        try:
-            info = yt.get_channel_info()
-            self.yt_status.setText(f"Connected: {info['channel_name']} ({info['channel_id']})")
-            QMessageBox.information(
-                self,
-                "YouTube Connected",
-                f"Channel: {info['channel_name']}\nID: {info['channel_id']}",
-            )
-        except YouTubeUploadError as exc:
-            QMessageBox.warning(self, "Connection Test Failed", str(exc))
+        QMessageBox.information(
+            self,
+            "YouTube Connected",
+            f"Channel: {info.get('channel_title')}\nID: {info.get('channel_id')}",
+        )
+
+    def _on_yt_error(self, err: str):
+        self.yt_status.setText(f"Connection error: {err}")
+        QMessageBox.warning(self, "YouTube Error", err)
 
     def show_oauth_guide(self):
         QMessageBox.information(
@@ -189,7 +242,7 @@ class SettingsTab(QWidget):
             "3. Configure the OAuth consent screen.\n"
             "4. Create OAuth 2.0 Client ID (Application type: Desktop app).\n"
             "5. Download the JSON file and save it as:\n"
-            f"   {self.dashboard.root_dir / 'config' / 'client_secrets.json'}\n"
+            f"   {self._secrets_path()}\n"
             "6. Click 'Connect YouTube' in Settings.",
         )
 

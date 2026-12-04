@@ -1,3 +1,4 @@
+import json
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -7,52 +8,159 @@ from core.logger import get_logger
 
 logger = get_logger("autouploader.youtube")
 
+KEYRING_SERVICE = "AutoUploader_YouTube"
+KEYRING_USERNAME = "oauth_token"
+
 
 class YouTubeUploadError(Exception):
-    """Raised when YouTube OAuth or upload verification fails."""
+    """Raised when YouTube OAuth, secure storage, or API verification fails."""
+
+
+def _get_keyring():
+    try:
+        import keyring
+        return keyring
+    except ImportError as exc:
+        raise YouTubeUploadError(
+            "Secure token storage requires the `keyring` package. Install it via `pip install keyring`."
+        ) from exc
 
 
 class YouTubeClient:
-    """YouTube Data API v3 OAuth + upload/schedule client."""
+    """YouTube Data API v3 OAuth + channel verification client."""
 
     SCOPES = [
         "https://www.googleapis.com/auth/youtube.upload",
         "https://www.googleapis.com/auth/youtube.readonly",
     ]
 
-    def __init__(self, client_secrets_path: Path, token_path: Path):
+    def __init__(self, client_secrets_path: Path, token_path: Optional[Path] = None):
         self.client_secrets_path = Path(client_secrets_path)
-        self.token_path = Path(token_path)
+        self.token_path = Path(token_path) if token_path else None
+
+    def validate_client_secrets(self) -> Dict[str, Any]:
+        if not self.client_secrets_path.is_file():
+            raise YouTubeUploadError(
+                f"OAuth credentials file not found at {self.client_secrets_path}. "
+                "Download Desktop App OAuth JSON from Google Cloud Console."
+            )
+        try:
+            data = json.loads(self.client_secrets_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise YouTubeUploadError(f"Invalid client_secrets.json: {exc}") from exc
+
+        cfg = data.get("installed") or data.get("web")
+        if not isinstance(cfg, dict) or not cfg.get("client_id") or not cfg.get("client_secret"):
+            raise YouTubeUploadError(
+                "Invalid OAuth client_secrets.json structure: missing 'installed.client_id' or 'client_secret'."
+            )
+        return data
+
+    def _save_token_json(self, token_json: str) -> None:
+        kr = _get_keyring()
+        try:
+            kr.set_password(KEYRING_SERVICE, KEYRING_USERNAME, token_json)
+        except Exception as exc:
+            raise YouTubeUploadError(f"Failed to store OAuth token in Windows Credential Manager: {exc}") from exc
+
+    def _load_token_json(self) -> Optional[str]:
+        kr = _get_keyring()
+        try:
+            return kr.get_password(KEYRING_SERVICE, KEYRING_USERNAME)
+        except Exception as exc:
+            raise YouTubeUploadError(f"Failed to read OAuth token from Windows Credential Manager: {exc}") from exc
+
+    def _delete_token(self) -> bool:
+        kr = _get_keyring()
+        try:
+            existing = kr.get_password(KEYRING_SERVICE, KEYRING_USERNAME)
+            if existing is not None:
+                kr.delete_password(KEYRING_SERVICE, KEYRING_USERNAME)
+                return True
+            return False
+        except Exception as exc:
+            raise YouTubeUploadError(f"Failed to remove OAuth token from Windows Credential Manager: {exc}") from exc
 
     def is_authenticated(self) -> bool:
-        return self.token_path.is_file()
+        try:
+            return self._load_token_json() is not None
+        except YouTubeUploadError:
+            return False
 
     def disconnect(self) -> bool:
-        """Remove stored OAuth token to disconnect the YouTube account."""
-        if self.token_path.is_file():
-            self.token_path.unlink()
-            return True
-        return False
+        """Remove stored OAuth token from secure storage."""
+        return self._delete_token()
+
+    def _load_credentials(self):
+        try:
+            from google.auth.transport.requests import Request
+            from google.oauth2.credentials import Credentials
+        except ImportError as exc:
+            raise YouTubeUploadError(
+                "Missing Google Auth packages. Install `google-auth` and `google-auth-oauthlib`."
+            ) from exc
+
+        raw = self._load_token_json()
+        if not raw:
+            raise YouTubeUploadError("YouTube account is not connected.")
+
+        try:
+            info = json.loads(raw)
+            creds = Credentials.from_authorized_user_info(info, self.SCOPES)
+        except Exception as exc:
+            raise YouTubeUploadError(f"Stored OAuth token is invalid: {exc}") from exc
+
+        if not creds.valid:
+            if creds.expired and creds.refresh_token:
+                try:
+                    creds.refresh(Request())
+                    self._save_token_json(creds.to_json())
+                except Exception as exc:
+                    raise YouTubeUploadError(
+                        f"OAuth token refresh failed (token may be revoked or expired): {exc}"
+                    ) from exc
+            else:
+                raise YouTubeUploadError("OAuth credentials are invalid or revoked. Please reconnect.")
+        return creds
+
+    def authenticate(self) -> Dict[str, Any]:
+        """Run OAuth 2.0 Desktop App flow, store token securely, and return channel info."""
+        self.validate_client_secrets()
+        try:
+            from google_auth_oauthlib.flow import InstalledAppFlow
+        except ImportError as exc:
+            raise YouTubeUploadError(
+                "Missing `google-auth-oauthlib`. Install it via `pip install -r requirements.txt`."
+            ) from exc
+
+        try:
+            flow = InstalledAppFlow.from_client_secrets_file(str(self.client_secrets_path), self.SCOPES)
+            creds = flow.run_local_server(port=0)
+        except Exception as exc:
+            raise YouTubeUploadError(f"OAuth authorization failed or was cancelled: {exc}") from exc
+
+        self._save_token_json(creds.to_json())
+        return self.get_channel_info()
 
     def get_channel_info(self) -> Dict[str, Any]:
-        """Retrieve authenticated YouTube channel name, ID, and thumbnail."""
+        """Retrieve authenticated YouTube channel details via channels.list(mine=True)."""
         try:
-            from google.oauth2.credentials import Credentials
             from googleapiclient.discovery import build
         except ImportError as exc:
             raise YouTubeUploadError(
-                "Missing YouTube API packages. Install `google-api-python-client` and `google-auth-oauthlib`."
+                "Missing `google-api-python-client`. Install it via `pip install -r requirements.txt`."
             ) from exc
 
-        if not self.token_path.is_file():
-            raise YouTubeUploadError("YouTube account is not connected.")
+        creds = self._load_credentials()
+        try:
+            youtube = build("youtube", "v3", credentials=creds)
+            resp = youtube.channels().list(part="snippet", mine=True).execute()
+        except Exception as exc:
+            raise YouTubeUploadError(f"YouTube API channels.list failed: {exc}") from exc
 
-        creds = Credentials.from_authorized_user_file(str(self.token_path), self.SCOPES)
-        youtube = build("youtube", "v3", credentials=creds)
-        resp = youtube.channels().list(part="snippet", mine=True).execute()
         items = resp.get("items") or []
         if not items:
-            raise YouTubeUploadError("No YouTube channel found for the authenticated account.")
+            raise YouTubeUploadError("No YouTube channel found for the authenticated Google account.")
         ch = items[0]
         snippet = ch.get("snippet") or {}
         thumbs = snippet.get("thumbnails") or {}
@@ -60,36 +168,12 @@ class YouTubeClient:
         return {
             "channel_id": ch.get("id"),
             "channel_name": snippet.get("title"),
+            "channel_title": snippet.get("title"),
+            "description": snippet.get("description", ""),
+            "custom_url": snippet.get("customUrl"),
             "thumbnail_url": thumb_url,
+            "checked_at": datetime.now(timezone.utc).isoformat(),
         }
-
-    def authenticate(self) -> bool:
-        """Run OAuth 2.0 installed-app flow and save token securely."""
-        try:
-            from google.auth.transport.requests import Request
-            from google.oauth2.credentials import Credentials
-            from google_auth_oauthlib.flow import InstalledAppFlow
-        except ImportError as exc:
-            raise YouTubeUploadError(
-                "Missing YouTube API packages. Install `google-api-python-client` and `google-auth-oauthlib`."
-            ) from exc
-
-        creds = None
-        if self.token_path.is_file():
-            creds = Credentials.from_authorized_user_file(str(self.token_path), self.SCOPES)
-        if not creds or not creds.valid:
-            if creds and creds.expired and creds.refresh_token:
-                creds.refresh(Request())
-            else:
-                if not self.client_secrets_path.is_file():
-                    raise YouTubeUploadError(
-                        f"OAuth client_secrets.json not found at {self.client_secrets_path}"
-                    )
-                flow = InstalledAppFlow.from_client_secrets_file(str(self.client_secrets_path), self.SCOPES)
-                creds = flow.run_local_server(port=0)
-            self.token_path.parent.mkdir(parents=True, exist_ok=True)
-            self.token_path.write_text(creds.to_json(), encoding="utf-8")
-        return True
 
     def upload_video(
         self,

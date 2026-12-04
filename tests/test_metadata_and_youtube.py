@@ -77,14 +77,16 @@ class TestMetadataAndYouTube(unittest.TestCase):
             self.assertEqual(job["title"], "My Title")
             self.assertEqual(job["tags"], "tag1, tag2")
 
-            tok = t / "youtube_token.json"
-            tok.write_text("{}", encoding="utf-8")
-            yt = YouTubeClient(t / "client_secrets.json", tok)
-            self.assertTrue(yt.is_authenticated())
-            self.assertTrue(yt.disconnect())
-            self.assertFalse(yt.is_authenticated())
-            with self.assertRaises(YouTubeUploadError):
-                yt.get_channel_info()
+            from unittest.mock import patch
+            fake_kr = MagicMock()
+            fake_kr.get_password.side_effect = ['{"token": "abc"}', '{"token": "abc"}', None, None]
+            yt = YouTubeClient(t / "client_secrets.json")
+            with patch("core.youtube_client._get_keyring", return_value=fake_kr):
+                self.assertTrue(yt.is_authenticated())
+                self.assertTrue(yt.disconnect())
+                self.assertFalse(yt.is_authenticated())
+                with self.assertRaises(YouTubeUploadError):
+                    yt.get_channel_info()
 
 
 if __name__ == "__main__":
