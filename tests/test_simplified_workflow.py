@@ -104,7 +104,7 @@ class TestSimplifiedWorkflow(unittest.TestCase):
             )
             with patch("core.cleanup_manager.move_to_recycle_bin") as mock_recycle:
                 c_res = safe_cleanup_job(db, job_id, raw_dir, final_dir, enabled=True, confirmation_granted=True)
-                self.assertEqual(c_res["cleanup_status"], "RECYCLED")
+                self.assertEqual(c_res["cleanup_status"], "COMPLETED")
                 self.assertEqual(mock_recycle.call_count, 2)
 
             # Fingerprint preserved

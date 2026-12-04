@@ -419,3 +419,9 @@ class JobDatabase:
                 SET cleanup_status=?, raw_deleted=?, final_deleted=?, updated_at=?
                 WHERE id=?
             """, (cleanup_status, 1 if raw_deleted else 0, 1 if final_deleted else 0, now, job_id))
+
+    def delete_job(self, job_id) -> bool:
+        """Delete only the local SQLite record (never affects YouTube)."""
+        with self.connect() as con:
+            cur = con.execute("DELETE FROM jobs WHERE id=?", (job_id,))
+            return cur.rowcount > 0
