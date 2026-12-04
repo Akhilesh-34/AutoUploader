@@ -18,6 +18,10 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QSplitter,
+    QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
     QTextEdit,
@@ -265,32 +269,79 @@ class VideosTab(QWidget):
         self._build()
 
     def _build(self):
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        self.splitter = QSplitter(Qt.Orientation.Horizontal)
+        outer.addWidget(self.splitter, 1)
 
-        self.table = QTableWidget(0, 7)
+        # --- LEFT / TOP: Video Library ---
+        lib_box = QGroupBox("Video Library")
+        lib_lay = QVBoxLayout(lib_box)
+
+        lib_bar = QHBoxLayout()
+        self.btn_select_all = QPushButton("Select All")
+        self.btn_deselect_all = QPushButton("Deselect All")
+        self.selected_count_lbl = QLabel("Selected: 0")
+        self.btn_select_all.clicked.connect(lambda: self._set_all_checked(True))
+        self.btn_deselect_all.clicked.connect(lambda: self._set_all_checked(False))
+        lib_bar.addWidget(self.btn_select_all)
+        lib_bar.addWidget(self.btn_deselect_all)
+        lib_bar.addStretch()
+        lib_bar.addWidget(self.selected_count_lbl)
+        lib_lay.addLayout(lib_bar)
+
+        self.table = QTableWidget(0, 9)
         self.table.setHorizontalHeaderLabels(
-            ["Thumb", "ID", "Filename", "Duration", "Resolution", "Processing", "Upload"]
+            ["", "Thumb", "ID", "Filename", "Duration", "Resolution", "Size", "Processing", "Upload"]
         )
-        self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        self.table.verticalHeader().setDefaultSectionSize(46)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
-        self.table.setSelectionMode(QTableWidget.SelectionMode.ExtendedSelection)
+        self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True)
         self.table.itemSelectionChanged.connect(self._on_select)
-        layout.addWidget(self.table, 1)
+        self.table.itemChanged.connect(self._on_item_changed)
+        lib_lay.addWidget(self.table, 1)
+        self.splitter.addWidget(lib_box)
 
-        btn_row = QHBoxLayout()
+        # --- RIGHT / BOTTOM: 3-Stage Processing Workspace ---
+        work_container = QWidget()
+        work_lay = QVBoxLayout(work_container)
+
+        self.stage_lbl = QLabel("Step 1 of 3: Watermark")
+        self.stage_lbl.setStyleSheet("font-size:13pt; font-weight:700;")
+        work_lay.addWidget(self.stage_lbl)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        self.stage_stack = QStackedWidget()
+        scroll.setWidget(self.stage_stack)
+        work_lay.addWidget(scroll, 1)
+
+        # Stage 1: Watermark
+        s1 = QWidget()
+        s1_lay = QVBoxLayout(s1)
+        self.stage1_preview = QLabel("Select a video from the library")
+        self.stage1_preview.setMinimumHeight(180)
+        self.stage1_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.stage1_status = QLabel("Status: -")
+        s1_btns = QHBoxLayout()
         self.btn_watermark = QPushButton("Apply Watermark")
         self.btn_preview = QPushButton("Preview Processed Video")
         self.btn_watermark.clicked.connect(self.apply_watermark_selected)
         self.btn_preview.clicked.connect(self.preview_selected)
-        btn_row.addWidget(self.btn_watermark)
-        btn_row.addWidget(self.btn_preview)
-        btn_row.addStretch()
-        layout.addLayout(btn_row)
+        s1_btns.addWidget(self.btn_watermark)
+        s1_btns.addWidget(self.btn_preview)
+        s1_btns.addStretch()
+        s1_lay.addWidget(self.stage1_preview)
+        s1_lay.addWidget(self.stage1_status)
+        s1_lay.addLayout(s1_btns)
+        s1_lay.addStretch()
+        self.stage_stack.addWidget(s1)
 
-        form_box = QGroupBox("AI Metadata & Upload Details")
-        form = QFormLayout(form_box)
+        # Stage 2: AI Metadata
+        s2 = QWidget()
+        s2_form = QFormLayout(s2)
         self.topic_edit = QLineEdit()
         self.topic_edit.setPlaceholderText("Optional short description/topic to guide local Ollama metadata...")
         meta_btn_row = QHBoxLayout()
@@ -323,31 +374,35 @@ class VideosTab(QWidget):
         self.title_count_lbl = QLabel("0/100")
         self.title_edit.textChanged.connect(lambda t: self.title_count_lbl.setText(f"{len(t)}/100"))
         self.desc_edit = QTextEdit()
-        self.desc_edit.setMaximumHeight(65)
+        self.desc_edit.setMinimumHeight(110)
         self.tags_edit = QLineEdit()
         self.yt_tags_edit = QLineEdit()
         self.yt_tags_edit.setPlaceholderText("Comma-separated YouTube search tags")
         self.keywords_lbl = QLabel("Primary: - | Quality: -")
         self.keywords_lbl.setWordWrap(True)
         self.cat_edit = QLineEdit("22")
+
+        s2_form.addRow("Topic / context", self.topic_edit)
+        s2_form.addRow("", meta_btn_row)
+        s2_form.addRow("Title suggestions", self.title_suggestions)
+        s2_form.addRow("Title", self.title_edit)
+        s2_form.addRow("Title length", self.title_count_lbl)
+        s2_form.addRow("Description", self.desc_edit)
+        s2_form.addRow("Hashtags", self.tags_edit)
+        s2_form.addRow("YouTube tags", self.yt_tags_edit)
+        s2_form.addRow("SEO & Quality", self.keywords_lbl)
+        s2_form.addRow("Category ID", self.cat_edit)
+        self.stage_stack.addWidget(s2)
+
+        # Stage 3: Upload or Schedule
+        s3 = QWidget()
+        s3_form = QFormLayout(s3)
+        self.yt_conn_lbl = QLabel("YouTube: Check Settings for connection")
+        self.upload_title_lbl = QLabel("-")
         self.vis_combo = QComboBox()
         self.vis_combo.addItems(["public", "unlisted", "private"])
         self.sched_dt = QDateTimeEdit(QDateTime.currentDateTime().addSecs(3600))
         self.sched_dt.setCalendarPopup(True)
-
-        form.addRow("Topic / context", self.topic_edit)
-        form.addRow("", meta_btn_row)
-        form.addRow("Title suggestions", self.title_suggestions)
-        form.addRow("Title", self.title_edit)
-        form.addRow("Title length", self.title_count_lbl)
-        form.addRow("Description", self.desc_edit)
-        form.addRow("Hashtags", self.tags_edit)
-        form.addRow("YouTube tags", self.yt_tags_edit)
-        form.addRow("SEO & Quality", self.keywords_lbl)
-        form.addRow("Category ID", self.cat_edit)
-        form.addRow("Visibility", self.vis_combo)
-        form.addRow("Schedule Time", self.sched_dt)
-
         up_row = QHBoxLayout()
         self.btn_upload_now = QPushButton("Upload Now")
         self.btn_schedule = QPushButton("Schedule Upload")
@@ -356,33 +411,124 @@ class VideosTab(QWidget):
         up_row.addWidget(self.btn_upload_now)
         up_row.addWidget(self.btn_schedule)
         up_row.addStretch()
-        form.addRow("", up_row)
-        layout.addWidget(form_box)
+
+        s3_form.addRow("Account", self.yt_conn_lbl)
+        s3_form.addRow("Title", self.upload_title_lbl)
+        s3_form.addRow("Visibility", self.vis_combo)
+        s3_form.addRow("Schedule Time", self.sched_dt)
+        s3_form.addRow("", up_row)
+        self.stage_stack.addWidget(s3)
+
+        # Navigation bar
+        nav_row = QHBoxLayout()
+        self.btn_back = QPushButton("Back")
+        self.btn_continue = QPushButton("Continue")
+        self.btn_back.clicked.connect(self.prev_stage)
+        self.btn_continue.clicked.connect(self.next_stage)
+        self.btn_back.setEnabled(False)
+        nav_row.addWidget(self.btn_back)
+        nav_row.addStretch()
+        nav_row.addWidget(self.btn_continue)
+        work_lay.addLayout(nav_row)
+
+        self.splitter.addWidget(work_container)
+        self.splitter.setStretchFactor(0, 1)
+        self.splitter.setStretchFactor(1, 1)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "splitter"):
+            self.splitter.setOrientation(
+                Qt.Orientation.Vertical if self.width() < 1100 else Qt.Orientation.Horizontal
+            )
+
+    def _update_stage_ui(self):
+        idx = self.stage_stack.currentIndex()
+        names = ["Step 1 of 3: Watermark", "Step 2 of 3: AI Metadata", "Step 3 of 3: Upload or Schedule"]
+        self.stage_lbl.setText(names[idx])
+        self.btn_back.setEnabled(idx > 0)
+        self.btn_continue.setEnabled(idx < 2)
+        if idx == 2:
+            self.upload_title_lbl.setText(self.title_edit.text().strip() or "-")
+
+    def prev_stage(self):
+        idx = self.stage_stack.currentIndex()
+        if idx > 0:
+            self.stage_stack.setCurrentIndex(idx - 1)
+            self._update_stage_ui()
+
+    def next_stage(self):
+        idx = self.stage_stack.currentIndex()
+        if idx == 1:
+            ids = self._selected_job_ids()
+            if ids:
+                job = self.dashboard.db.get_job(ids[0])
+                if job and (job["processing_status"] if "processing_status" in job.keys() else "NEW") != "PROCESSED":
+                    QMessageBox.warning(self, "Watermark Required", "Apply watermark before proceeding to Upload.")
+                    return
+        if idx < 2:
+            self.stage_stack.setCurrentIndex(idx + 1)
+            self._update_stage_ui()
+
+    def _set_all_checked(self, checked: bool):
+        state = Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
+        self.table.blockSignals(True)
+        for r in range(self.table.rowCount()):
+            item = self.table.item(r, 0)
+            if item:
+                item.setCheckState(state)
+        self.table.blockSignals(False)
+        self._update_selected_count()
+
+    def _on_item_changed(self, item):
+        if item.column() == 0:
+            self._update_selected_count()
+
+    def _update_selected_count(self):
+        n = len(self._selected_job_ids())
+        self.selected_count_lbl.setText(f"Selected: {n}")
 
     def refresh(self, jobs):
+        self.table.blockSignals(True)
         self.table.setRowCount(len(jobs))
         for r, j in enumerate(jobs):
+            chk = QTableWidgetItem()
+            chk.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
+            chk.setCheckState(Qt.CheckState.Unchecked)
+            self.table.setItem(r, 0, chk)
+
             thumb_lbl = QLabel()
             thumb_path = j["thumbnail_path"] if "thumbnail_path" in j.keys() else None
             if thumb_path and Path(thumb_path).is_file():
                 pix = QPixmap(thumb_path).scaled(64, 36, Qt.AspectRatioMode.KeepAspectRatio)
                 thumb_lbl.setPixmap(pix)
-            self.table.setCellWidget(r, 0, thumb_lbl)
+            self.table.setCellWidget(r, 1, thumb_lbl)
             dur = f"{j['video_duration']:.1f}s" if j["video_duration"] else "-"
+            fsize = f"{round((j['file_size'] or 0) / (1024 * 1024), 1)} MB" if "file_size" in j.keys() and j["file_size"] else "-"
             vals = [
                 j["id"],
                 j["filename"],
                 dur,
                 j["resolution"] or "-",
+                fsize,
                 j["processing_status"] if "processing_status" in j.keys() else "NEW",
                 j["upload_status"] if "upload_status" in j.keys() else "NOT_UPLOADED",
             ]
-            for c, val in enumerate(vals, start=1):
+            for c, val in enumerate(vals, start=2):
                 self.table.setItem(r, c, QTableWidgetItem(str(val or "")))
+        self.table.blockSignals(False)
+        self._update_selected_count()
 
     def _selected_job_ids(self) -> List[int]:
+        checked = []
+        for r in range(self.table.rowCount()):
+            item = self.table.item(r, 0)
+            if item and item.checkState() == Qt.CheckState.Checked:
+                checked.append(int(self.table.item(r, 2).text()))
+        if checked:
+            return checked
         rows = sorted({idx.row() for idx in self.table.selectedIndexes()})
-        return [int(self.table.item(r, 1).text()) for r in rows]
+        return [int(self.table.item(r, 2).text()) for r in rows]
 
     def _on_select(self):
         ids = self._selected_job_ids()
@@ -390,6 +536,14 @@ class VideosTab(QWidget):
             return
         job = self.dashboard.db.get_job(ids[0])
         if job:
+            self.stage1_status.setText(
+                f"File: {job['filename']} | Status: {job['processing_status'] if 'processing_status' in job.keys() else 'NEW'}"
+            )
+            thumb_path = job["thumbnail_path"] if "thumbnail_path" in job.keys() else None
+            if thumb_path and Path(thumb_path).is_file():
+                self.stage1_preview.setPixmap(QPixmap(thumb_path).scaled(280, 180, Qt.AspectRatioMode.KeepAspectRatio))
+            else:
+                self.stage1_preview.setText(job["filename"])
             self.topic_edit.setText(job["user_topic"] or "" if "user_topic" in job.keys() else "")
             self.title_edit.setText(job["title"] or Path(job["filename"]).stem)
             self.desc_edit.setPlainText(job["description"] or "")
