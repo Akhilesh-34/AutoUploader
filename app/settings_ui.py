@@ -139,8 +139,11 @@ class SettingsTab(QWidget):
         self.yt_creds_label = QLabel(f"OAuth credentials: {creds_ok}")
         y_form.addRow("Credentials file", self.yt_creds_label)
 
-        if yt_cfg.get("connected") and yt_cfg.get("channel_title"):
+        has_token = YouTubeClient(secrets_path).is_authenticated()
+        if has_token and yt_cfg.get("connected") and yt_cfg.get("channel_title"):
             status_txt = f"Connected: {yt_cfg.get('channel_title')} ({yt_cfg.get('channel_id')}) | Last check: {yt_cfg.get('last_checked_at', '-')}"
+        elif has_token:
+            status_txt = "Token stored (click Test Connection to verify channel)"
         else:
             status_txt = "YouTube account: Not connected"
         self.yt_status = QLabel(status_txt)
@@ -200,6 +203,11 @@ class SettingsTab(QWidget):
             "channel_title": None,
             "last_checked_at": None,
         })
+        from app.dashboard import save_config
+        try:
+            save_config(self.dashboard.cfg)
+        except Exception:
+            pass
         self.yt_status.setText("YouTube account: Not connected")
         QMessageBox.information(self, "Disconnected", "YouTube token removed from Windows Credential Manager.")
 
@@ -219,6 +227,11 @@ class SettingsTab(QWidget):
             "channel_title": info.get("channel_title"),
             "last_checked_at": info.get("checked_at"),
         })
+        from app.dashboard import save_config
+        try:
+            save_config(self.dashboard.cfg)
+        except Exception:
+            pass
         self.yt_status.setText(
             f"Connected: {info.get('channel_title')} ({info.get('channel_id')}) | "
             f"Last check: {info.get('checked_at')}"

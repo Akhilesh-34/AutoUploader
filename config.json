@@ -1,8 +1,8 @@
 {
   "folders": {
     "raw": "D:/Test/Raw",
-    "final": "D:/Z_ AA/Z_Edits/After Action/Final",
-    "watermark_image": "D:/Z_ AA/Z_Edits/After Action/Image/ChatGPT Image Aug 7, 2026, 02_24_44 PM.png",
+    "final": "storage/final",
+    "watermark_image": "storage/watermark/after_action_logo.webp",
     "thumbnails": "storage/thumbnails",
     "recursive_scan": false,
     "music": "storage/music",

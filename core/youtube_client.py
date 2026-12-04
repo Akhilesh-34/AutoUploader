@@ -203,7 +203,6 @@ class YouTubeClient:
                 raise YouTubeUploadError(f"Invalid scheduled publish time: {publish_at}") from exc
 
         try:
-            from google.oauth2.credentials import Credentials
             from googleapiclient.discovery import build
             from googleapiclient.http import MediaFileUpload
         except ImportError as exc:
@@ -211,10 +210,7 @@ class YouTubeClient:
                 "Missing YouTube API packages. Install `google-api-python-client` and `google-auth-oauthlib`."
             ) from exc
 
-        if not self.token_path.is_file():
-            raise YouTubeUploadError("YouTube account is not connected. Connect in Settings first.")
-
-        creds = Credentials.from_authorized_user_file(str(self.token_path), self.SCOPES)
+        creds = self._load_credentials()
         youtube = build("youtube", "v3", credentials=creds)
 
         full_desc = f"{description.strip()}\n\n{hashtags.strip()}".strip()

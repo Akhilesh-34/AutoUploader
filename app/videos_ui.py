@@ -177,8 +177,7 @@ class UploadWorker(QThread):
             return
         video_to_upload = Path(job["final_path"] or job["source_path"])
         yt = YouTubeClient(
-            self.root_dir / "config" / "client_secrets.json",
-            self.root_dir / "config" / "youtube_token.json",
+            self.root_dir / "storage" / "youtube" / "credentials" / "client_secrets.json"
         )
         try:
             self.progress_signal.emit(f"Uploading {video_to_upload.name}...")

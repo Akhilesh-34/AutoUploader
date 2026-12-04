@@ -48,6 +48,30 @@ class TestYouTubeOAuth(unittest.TestCase):
                 self.assertTrue(yt.disconnect())
                 fake_kr2.delete_password.assert_called_once()
 
+    def test_upload_video_uses_keyring_without_token_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            vid = t / "v.mp4"
+            vid.write_bytes(b"mp4")
+            yt = YouTubeClient(t / "client_secrets.json", token_path=None)
+            fake_kr = MagicMock()
+            fake_kr.get_password.return_value = None
+            with patch("core.youtube_client._get_keyring", return_value=fake_kr), \
+                 patch.dict(sys.modules, {
+                     "google": MagicMock(),
+                     "google.auth": MagicMock(),
+                     "google.auth.transport": MagicMock(),
+                     "google.auth.transport.requests": MagicMock(),
+                     "google.oauth2": MagicMock(),
+                     "google.oauth2.credentials": MagicMock(),
+                     "googleapiclient": MagicMock(),
+                     "googleapiclient.discovery": MagicMock(),
+                     "googleapiclient.http": MagicMock(),
+                 }):
+                with self.assertRaises(YouTubeUploadError) as ctx:
+                    yt.upload_video(vid, "Title", "Desc")
+                self.assertIn("not connected", str(ctx.exception).lower())
+
 
 if __name__ == "__main__":
     unittest.main()
