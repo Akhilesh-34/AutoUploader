@@ -9,12 +9,16 @@ from PyQt6.QtWidgets import (
     QApplication,
     QFrame,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QMainWindow,
     QMessageBox,
     QPushButton,
     QScrollArea,
-    QTabWidget,
+    QSizePolicy,
+    QStackedWidget,
+    QTableWidget,
+    QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -27,6 +31,7 @@ from app.settings_ui import SettingsTab
 from app.upload_history_ui import UploadHistoryTab
 from app.videos_ui import ScanWorker, VideosTab
 from app.watermark_editor_ui import WatermarkEditorTab
+from core.version import APP_NAME, APP_VERSION
 from database.db import JobDatabase
 
 DEFAULT_CONFIG = {
@@ -144,30 +149,35 @@ class Dashboard(QMainWindow):
         self.cfg = load_config()
         self.db = JobDatabase(ROOT / "database" / "autouploader.sqlite3")
         self._scan_worker = None
-        self.setWindowTitle("AutoUploader")
+        self.setWindowTitle(f"{APP_NAME} v{APP_VERSION}")
         win_cfg = self.cfg.get("window", {})
         self.resize(int(win_cfg.get("width", 1280)), int(win_cfg.get("height", 768)))
         self.setMinimumSize(980, 650)
         if win_cfg.get("maximized"):
             self.showMaximized()
         self.setStyleSheet("""
-            QMainWindow, QWidget { background:#FFFAF3; color:#2B1B1E; font-family:Segoe UI; font-size:10pt; }
-            QLabel#brand { font-size:27px; font-weight:750; color:#2B1B1E; }
-            QLabel#muted { color:#7A5C61; }
-            QFrame#panel, QGroupBox { background:#FFF2DB; border:1px solid #FFE5BF; border-radius:10px; }
-            QGroupBox { margin-top:12px; padding:12px; font-weight:650; }
-            QGroupBox::title { subcontrol-origin:margin; left:12px; padding:0 5px; }
-            QPushButton { background:#F62440; color:#FFFFFF; border:0; border-radius:7px; padding:8px 13px; font-weight:650; }
-            QPushButton:hover { background:#FF4760; }
-            QPushButton:disabled { background:#FFE5BF; color:#9E8287; }
+            QMainWindow, QWidget { background:#17191F; color:#F5F5F7; font-family:Inter, "Segoe UI", sans-serif; font-size:13px; }
+            QFrame#sidebar { background:#20232B; border-right:1px solid #383C47; }
+            QLabel#brand { font-size:20px; font-weight:700; color:#F5F5F7; }
+            QLabel#pageTitle { font-size:24px; font-weight:700; color:#F5F5F7; }
+            QLabel#muted { color:#A8ABB5; font-size:12px; }
+            QFrame#panel, QGroupBox { background:#272A33; border:1px solid #383C47; border-radius:10px; }
+            QGroupBox { margin-top:14px; padding:14px; font-weight:600; font-size:14px; }
+            QGroupBox::title { subcontrol-origin:margin; left:12px; padding:0 6px; color:#F5F5F7; }
+            QPushButton { background:#30343E; color:#F5F5F7; border:1px solid #383C47; border-radius:8px; padding:8px 14px; font-weight:600; }
+            QPushButton:hover { background:#3A3F4B; }
+            QPushButton:disabled { background:#20232B; color:#777D89; border-color:#2D313B; }
+            QPushButton#primaryBtn { background:#F02750; color:#FFFFFF; border:0; }
+            QPushButton#primaryBtn:hover { background:#FF4268; }
+            QPushButton#navBtn { background:transparent; color:#A8ABB5; border:0; border-radius:8px; text-align:left; padding:10px 14px; font-size:13px; }
+            QPushButton#navBtn:hover { background:#272A33; color:#F5F5F7; }
+            QPushButton#navBtn:checked { background:#F02750; color:#FFFFFF; font-weight:600; }
             QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QTextEdit, QDateTimeEdit {
-                background:#FFFAF3; border:1px solid #FFE5BF; border-radius:6px; padding:7px; color:#2B1B1E;
+                background:#20232B; border:1px solid #383C47; border-radius:6px; padding:7px; color:#F5F5F7;
             }
-            QTableWidget { background:#FFFAF3; alternate-background-color:#FFF2DB; gridline-color:#FFE5BF; border:1px solid #FFE5BF; color:#2B1B1E; }
-            QHeaderView::section { background:#FFE5BF; color:#2B1B1E; padding:8px; border:0; font-weight:650; }
-            QTabWidget::pane { border:1px solid #FFE5BF; border-radius:8px; background:#FFFAF3; }
-            QTabBar::tab { background:#FFF2DB; color:#7A5C61; padding:10px 18px; margin-right:3px; border-top-left-radius:6px; border-top-right-radius:6px; border:1px solid #FFE5BF; }
-            QTabBar::tab:selected { background:#FFE5BF; color:#2B1B1E; font-weight:650; }
+            QTableWidget { background:#20232B; alternate-background-color:#272A33; gridline-color:#383C47; border:1px solid #383C47; color:#F5F5F7; }
+            QHeaderView::section { background:#30343E; color:#F5F5F7; padding:8px; border:0; font-weight:600; }
+            QScrollArea { border:0; background:transparent; }
             QCheckBox { spacing:8px; }
         """)
         self._build()
@@ -175,27 +185,70 @@ class Dashboard(QMainWindow):
     def _build(self):
         central = QWidget()
         self.setCentralWidget(central)
-        outer = QVBoxLayout(central)
-        outer.setContentsMargins(24, 20, 24, 20)
+        root_lay = QHBoxLayout(central)
+        root_lay.setContentsMargins(0, 0, 0, 0)
+        root_lay.setSpacing(0)
+
+        # Sidebar
+        sidebar = QFrame()
+        sidebar.setObjectName("sidebar")
+        sidebar.setFixedWidth(220)
+        sb_lay = QVBoxLayout(sidebar)
+        sb_lay.setContentsMargins(16, 20, 16, 20)
+        sb_lay.setSpacing(8)
+
+        brand = QLabel("AutoUploader")
+        brand.setObjectName("brand")
+        sb_lay.addWidget(brand)
+        ver = QLabel(f"v{APP_VERSION}")
+        ver.setObjectName("muted")
+        sb_lay.addWidget(ver)
+        sb_lay.addSpacing(12)
+
+        self.nav_buttons = []
+        nav_items = ["Dashboard", "Videos", "Watermark Editor", "Upload History", "Settings"]
+        self.pages = QStackedWidget()
+
+        for idx, name in enumerate(nav_items):
+            btn = QPushButton(name)
+            btn.setObjectName("navBtn")
+            btn.setCheckable(True)
+            btn.clicked.connect(lambda _chk, i=idx: self.switch_page(i))
+            sb_lay.addWidget(btn)
+            self.nav_buttons.append(btn)
+
+        sb_lay.addStretch()
+        root_lay.addWidget(sidebar)
+
+        # Main content area
+        content = QWidget()
+        outer = QVBoxLayout(content)
+        outer.setContentsMargins(24, 20, 24, 16)
         outer.setSpacing(14)
 
         head = QHBoxLayout()
         title_box = QVBoxLayout()
-        title = QLabel("AutoUploader")
-        title.setObjectName("brand")
-        sub = QLabel("Scan -> Watermark -> Preview -> Upload or Schedule -> Safe Cleanup")
-        sub.setObjectName("muted")
-        title_box.addWidget(title)
-        title_box.addWidget(sub)
+        self.page_title = QLabel("Dashboard")
+        self.page_title.setObjectName("pageTitle")
+        self.page_desc = QLabel("Scan -> Watermark -> AI Metadata -> Upload or Schedule -> Safe Cleanup")
+        self.page_desc.setObjectName("muted")
+        title_box.addWidget(self.page_title)
+        title_box.addWidget(self.page_desc)
         head.addLayout(title_box)
         head.addStretch()
+
+        yt_conn = "YouTube: Connected" if self.cfg.get("youtube", {}).get("connected") else "YouTube: Not Connected"
+        self.yt_pill = QLabel(yt_conn)
+        self.yt_pill.setObjectName("muted")
+        head.addWidget(self.yt_pill)
+
         self.scan_button = QPushButton("Scan Raw Folder")
+        self.scan_button.setObjectName("primaryBtn")
         self.scan_button.clicked.connect(self.scan_folder)
         head.addWidget(self.scan_button)
         outer.addLayout(head)
 
-        self.tabs = QTabWidget()
-        outer.addWidget(self.tabs, 1)
+        outer.addWidget(self.pages, 1)
 
         self._dashboard_tab()
         self.videos_tab = VideosTab(self)
@@ -206,15 +259,25 @@ class Dashboard(QMainWindow):
         settings_scroll.setWidgetResizable(True)
         settings_scroll.setWidget(self.settings_tab)
 
-        self.tabs.addTab(self.videos_tab, "Videos")
-        self.tabs.addTab(self.watermark_editor_tab, "Watermark Editor")
-        self.tabs.addTab(self.history_tab, "Upload History")
-        self.tabs.addTab(settings_scroll, "Settings")
+        self.pages.addWidget(self.videos_tab)
+        self.pages.addWidget(self.watermark_editor_tab)
+        self.pages.addWidget(self.history_tab)
+        self.pages.addWidget(settings_scroll)
 
         self.progress_label = QLabel("Ready")
         self.progress_label.setObjectName("muted")
         outer.addWidget(self.progress_label)
+        root_lay.addWidget(content, 1)
+
+        self.switch_page(0)
         self.refresh_jobs()
+
+    def switch_page(self, index: int):
+        titles = ["Dashboard", "Videos", "Watermark Editor", "Upload History", "Settings"]
+        self.pages.setCurrentIndex(index)
+        self.page_title.setText(titles[index])
+        for i, btn in enumerate(self.nav_buttons):
+            btn.setChecked(i == index)
 
     def panel(self, title_text=None):
         f = QFrame()
@@ -251,18 +314,15 @@ class Dashboard(QMainWindow):
             cards.addWidget(c)
         l.addLayout(cards)
 
-        info_panel, info_l = self.panel("Workflow")
-        lbl = QLabel(
-            "1. Click 'Scan Raw Folder' to detect new videos.\n"
-            "2. Open the 'Videos' tab to apply your watermark and preview.\n"
-            "3. Enter Title, Description, Hashtags, and click 'Upload Now' or 'Schedule Upload'.\n"
-            "4. Verified uploads are safely moved to the Windows Recycle Bin if enabled in Settings."
-        )
-        lbl.setWordWrap(True)
-        info_l.addWidget(lbl)
-        l.addWidget(info_panel)
-        l.addStretch()
-        self.tabs.addTab(page, "Dashboard")
+        info_panel, info_l = self.panel("Recent Activity")
+        self.recent_table = QTableWidget(0, 4)
+        self.recent_table.setHorizontalHeaderLabels(["Filename", "Processing", "Upload", "Updated"])
+        self.recent_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self.recent_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.recent_table.setAlternatingRowColors(True)
+        info_l.addWidget(self.recent_table)
+        l.addWidget(info_panel, 1)
+        self.pages.addWidget(page)
 
     def set_progress_text(self, text: str):
         self.progress_label.setText(text)
@@ -329,6 +389,18 @@ class Dashboard(QMainWindow):
 
         self.videos_tab.refresh(jobs)
         self.history_tab.refresh(jobs)
+        if hasattr(self, "recent_table"):
+            recent = jobs[:10]
+            self.recent_table.setRowCount(len(recent))
+            for r, j in enumerate(recent):
+                vals = [
+                    j["filename"],
+                    j["processing_status"] if "processing_status" in j.keys() else "NEW",
+                    j["upload_status"] if "upload_status" in j.keys() else "NOT_UPLOADED",
+                    j["updated_at"],
+                ]
+                for c, val in enumerate(vals):
+                    self.recent_table.setItem(r, c, QTableWidgetItem(str(val or "")))
 
     def closeEvent(self, event):
         try:

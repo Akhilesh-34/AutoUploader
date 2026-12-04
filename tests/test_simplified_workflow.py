@@ -54,8 +54,8 @@ class TestSimplifiedWorkflow(unittest.TestCase):
 
     def test_dashboard_has_four_tabs(self):
         w = Dashboard()
-        self.assertEqual(w.tabs.count(), 5)
-        titles = [w.tabs.tabText(i) for i in range(5)]
+        self.assertEqual(w.pages.count(), 5)
+        titles = [b.text() for b in w.nav_buttons]
         self.assertEqual(titles, ["Dashboard", "Videos", "Watermark Editor", "Upload History", "Settings"])
         w.close()
 
