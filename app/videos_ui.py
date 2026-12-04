@@ -6,6 +6,7 @@ from typing import Any, Dict, List
 from PyQt6.QtCore import QDateTime, Qt, QThread, pyqtSignal
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDateTimeEdit,
     QFormLayout,
@@ -24,6 +25,8 @@ from PyQt6.QtWidgets import (
 )
 
 from core.cleanup_manager import CleanupError, safe_cleanup_job
+from core.metadata_generator import MetadataGenerationError, MetadataGenerator
+from core.ollama_client import OllamaClient
 from core.video_scanner import scan_raw_folder
 from core.watermark_processor import WatermarkError, apply_watermark
 from core.youtube_client import YouTubeClient, YouTubeUploadError
@@ -111,6 +114,41 @@ class WatermarkWorker(QThread):
         self.finished_signal.emit(ok, fail, "\n".join(msgs))
 
 
+class MetadataWorker(QThread):
+    finished_signal = pyqtSignal(dict)
+    error_signal = pyqtSignal(str)
+
+    def __init__(self, cfg: Dict[str, Any], filename: str, duration: float, resolution: str, user_topic: str, frame_path=None):
+        super().__init__()
+        self.cfg = cfg
+        self.filename = filename
+        self.duration = duration
+        self.resolution = resolution
+        self.user_topic = user_topic
+        self.frame_path = frame_path
+
+    def run(self):
+        try:
+            ollama_cfg = self.cfg.get("ollama", {})
+            client = OllamaClient(
+                base_url=ollama_cfg.get("base_url", "http://localhost:11434"),
+                timeout=int(ollama_cfg.get("request_timeout_seconds", 600)),
+            )
+            gen = MetadataGenerator(client, self.cfg)
+            res = gen.generate_metadata(
+                filename=self.filename,
+                duration=self.duration,
+                resolution=self.resolution,
+                user_topic=self.user_topic,
+                frame_path=self.frame_path,
+            )
+            self.finished_signal.emit(res)
+        except MetadataGenerationError as exc:
+            self.error_signal.emit(str(exc))
+        except Exception as exc:
+            self.error_signal.emit(str(exc))
+
+
 class UploadWorker(QThread):
     progress_signal = pyqtSignal(str)
     finished_signal = pyqtSignal(bool, str)
@@ -140,12 +178,18 @@ class UploadWorker(QThread):
         )
         try:
             self.progress_signal.emit(f"Uploading {video_to_upload.name}...")
+            tags_list = [t.strip() for t in (job["tags"] or "").split(",") if t.strip()]
+            yt_cfg = self.cfg.get("youtube", {})
             res = yt.upload_video(
                 video_path=video_to_upload,
                 title=job["title"] or video_to_upload.stem,
                 description=job["description"] or "",
                 hashtags=job["hashtags"] or "",
-                visibility=job["visibility"] or self.cfg.get("youtube", {}).get("visibility", "public"),
+                tags=tags_list,
+                visibility=job["visibility"] or yt_cfg.get("visibility", "public"),
+                category_id=job["category_id"] or yt_cfg.get("category", "22"),
+                made_for_kids=bool(yt_cfg.get("made_for_kids", False)),
+                notify_subscribers=bool(yt_cfg.get("notify_subscribers", True)),
                 publish_at=self.publish_at,
                 progress_cb=lambda pct: self.progress_signal.emit(f"Uploading {video_to_upload.name}: {pct}%"),
             )
@@ -183,6 +227,7 @@ class VideosTab(QWidget):
         super().__init__()
         self.dashboard = dashboard
         self._wm_worker = None
+        self._meta_worker = None
         self._upload_worker = None
         self._build()
 
@@ -211,20 +256,41 @@ class VideosTab(QWidget):
         btn_row.addStretch()
         layout.addLayout(btn_row)
 
-        form_box = QGroupBox("Upload & Schedule Details")
+        form_box = QGroupBox("AI Metadata & Upload Details")
         form = QFormLayout(form_box)
+        self.topic_edit = QLineEdit()
+        self.topic_edit.setPlaceholderText("Optional short description/topic to guide local Ollama metadata...")
+        meta_btn_row = QHBoxLayout()
+        self.btn_gen_meta = QPushButton("Generate AI Metadata")
+        self.btn_save_meta = QPushButton("Save Metadata")
+        self.btn_gen_meta.clicked.connect(self.generate_ai_metadata)
+        self.btn_save_meta.clicked.connect(self.save_metadata_only)
+        meta_btn_row.addWidget(self.btn_gen_meta)
+        meta_btn_row.addWidget(self.btn_save_meta)
+        meta_btn_row.addStretch()
+
+        self.title_suggestions = QComboBox()
+        self.title_suggestions.currentTextChanged.connect(lambda txt: self.title_edit.setText(txt) if txt else None)
         self.title_edit = QLineEdit()
         self.desc_edit = QTextEdit()
         self.desc_edit.setMaximumHeight(65)
         self.tags_edit = QLineEdit()
+        self.yt_tags_edit = QLineEdit()
+        self.yt_tags_edit.setPlaceholderText("Comma-separated YouTube search tags")
+        self.cat_edit = QLineEdit("22")
         self.vis_combo = QComboBox()
         self.vis_combo.addItems(["public", "unlisted", "private"])
         self.sched_dt = QDateTimeEdit(QDateTime.currentDateTime().addSecs(3600))
         self.sched_dt.setCalendarPopup(True)
 
+        form.addRow("Topic / context", self.topic_edit)
+        form.addRow("", meta_btn_row)
+        form.addRow("Title suggestions", self.title_suggestions)
         form.addRow("Title", self.title_edit)
         form.addRow("Description", self.desc_edit)
         form.addRow("Hashtags", self.tags_edit)
+        form.addRow("YouTube tags", self.yt_tags_edit)
+        form.addRow("Category ID", self.cat_edit)
         form.addRow("Visibility", self.vis_combo)
         form.addRow("Schedule Time", self.sched_dt)
 
@@ -270,9 +336,67 @@ class VideosTab(QWidget):
             return
         job = self.dashboard.db.get_job(ids[0])
         if job:
+            self.topic_edit.setText(job["user_topic"] or "" if "user_topic" in job.keys() else "")
             self.title_edit.setText(job["title"] or Path(job["filename"]).stem)
             self.desc_edit.setPlainText(job["description"] or "")
             self.tags_edit.setText(job["hashtags"] or "")
+            self.yt_tags_edit.setText(job["tags"] or "" if "tags" in job.keys() else "")
+            self.cat_edit.setText(job["category_id"] or "22" if "category_id" in job.keys() else "22")
+
+    def generate_ai_metadata(self):
+        ids = self._selected_job_ids()
+        if not ids:
+            QMessageBox.information(self, "Select video", "Select a video first.")
+            return
+        if self._meta_worker and self._meta_worker.isRunning():
+            return
+        job = self.dashboard.db.get_job(ids[0])
+        if not job:
+            return
+        self.btn_gen_meta.setEnabled(False)
+        self.dashboard.set_progress_text(f"Generating AI metadata for {job['filename']}...")
+        self._meta_worker = MetadataWorker(
+            self.dashboard.cfg,
+            job["filename"],
+            float(job["video_duration"] or 0.0),
+            str(job["resolution"] or "unknown"),
+            self.topic_edit.text().strip(),
+        )
+        self._meta_worker.finished_signal.connect(self._on_meta_done)
+        self._meta_worker.error_signal.connect(self._on_meta_err)
+        self._meta_worker.start()
+
+    def _on_meta_done(self, res: dict):
+        self.btn_gen_meta.setEnabled(True)
+        self.title_suggestions.clear()
+        self.title_suggestions.addItems([str(t) for t in (res.get("title_options") or [])])
+        self.title_edit.setText(str(res.get("recommended_title") or ""))
+        self.desc_edit.setPlainText(str(res.get("description") or ""))
+        self.tags_edit.setText(" ".join(str(h) for h in (res.get("hashtags") or [])))
+        self.yt_tags_edit.setText(", ".join(str(t) for t in (res.get("tags") or [])))
+        self.cat_edit.setText(str(res.get("suggested_category") or "22"))
+        self.dashboard.set_progress_text("AI metadata generated. Review and click Save Metadata.")
+
+    def _on_meta_err(self, err: str):
+        self.btn_gen_meta.setEnabled(True)
+        self.dashboard.set_progress_text(f"Metadata generation failed: {err}")
+        QMessageBox.warning(self, "Metadata Failed", err)
+
+    def save_metadata_only(self):
+        ids = self._selected_job_ids()
+        if not ids:
+            return
+        self.dashboard.db.update_upload_metadata(
+            ids[0],
+            self.title_edit.text().strip(),
+            self.desc_edit.toPlainText().strip(),
+            self.tags_edit.text().strip(),
+            self.vis_combo.currentText(),
+            tags=self.yt_tags_edit.text().strip(),
+            category_id=self.cat_edit.text().strip() or "22",
+            user_topic=self.topic_edit.text().strip(),
+        )
+        QMessageBox.information(self, "Saved", "Metadata saved to SQLite.")
 
     def apply_watermark_selected(self):
         ids = self._selected_job_ids()
@@ -312,6 +436,9 @@ class VideosTab(QWidget):
         if not ids:
             QMessageBox.information(self, "Select video", "Select a video first.")
             return
+        if self._upload_worker and self._upload_worker.isRunning():
+            QMessageBox.information(self, "Upload in progress", "An upload is already running.")
+            return
         jid = ids[0]
         self.dashboard.db.update_upload_metadata(
             jid,
@@ -319,6 +446,9 @@ class VideosTab(QWidget):
             self.desc_edit.toPlainText().strip(),
             self.tags_edit.text().strip(),
             self.vis_combo.currentText(),
+            tags=self.yt_tags_edit.text().strip(),
+            category_id=self.cat_edit.text().strip() or "22",
+            user_topic=self.topic_edit.text().strip(),
         )
         publish_at = None
         if scheduled:

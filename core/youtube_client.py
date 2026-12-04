@@ -1,6 +1,7 @@
+import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from core.logger import get_logger
 
@@ -14,7 +15,10 @@ class YouTubeUploadError(Exception):
 class YouTubeClient:
     """YouTube Data API v3 OAuth + upload/schedule client."""
 
-    SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+    SCOPES = [
+        "https://www.googleapis.com/auth/youtube.upload",
+        "https://www.googleapis.com/auth/youtube.readonly",
+    ]
 
     def __init__(self, client_secrets_path: Path, token_path: Path):
         self.client_secrets_path = Path(client_secrets_path)
@@ -22,6 +26,42 @@ class YouTubeClient:
 
     def is_authenticated(self) -> bool:
         return self.token_path.is_file()
+
+    def disconnect(self) -> bool:
+        """Remove stored OAuth token to disconnect the YouTube account."""
+        if self.token_path.is_file():
+            self.token_path.unlink()
+            return True
+        return False
+
+    def get_channel_info(self) -> Dict[str, Any]:
+        """Retrieve authenticated YouTube channel name, ID, and thumbnail."""
+        try:
+            from google.oauth2.credentials import Credentials
+            from googleapiclient.discovery import build
+        except ImportError as exc:
+            raise YouTubeUploadError(
+                "Missing YouTube API packages. Install `google-api-python-client` and `google-auth-oauthlib`."
+            ) from exc
+
+        if not self.token_path.is_file():
+            raise YouTubeUploadError("YouTube account is not connected.")
+
+        creds = Credentials.from_authorized_user_file(str(self.token_path), self.SCOPES)
+        youtube = build("youtube", "v3", credentials=creds)
+        resp = youtube.channels().list(part="snippet", mine=True).execute()
+        items = resp.get("items") or []
+        if not items:
+            raise YouTubeUploadError("No YouTube channel found for the authenticated account.")
+        ch = items[0]
+        snippet = ch.get("snippet") or {}
+        thumbs = snippet.get("thumbnails") or {}
+        thumb_url = (thumbs.get("default") or {}).get("url")
+        return {
+            "channel_id": ch.get("id"),
+            "channel_name": snippet.get("title"),
+            "thumbnail_url": thumb_url,
+        }
 
     def authenticate(self) -> bool:
         """Run OAuth 2.0 installed-app flow and save token securely."""
@@ -57,9 +97,11 @@ class YouTubeClient:
         title: str,
         description: str,
         hashtags: str = "",
+        tags: Optional[List[str]] = None,
         visibility: str = "public",
         category_id: str = "22",
         made_for_kids: bool = False,
+        notify_subscribers: bool = True,
         publish_at: Optional[str] = None,
         progress_cb=None,
     ) -> Dict[str, Any]:
@@ -104,18 +146,32 @@ class YouTubeClient:
                 "title": title.strip() or path.stem,
                 "description": full_desc,
                 "categoryId": category_id,
+                "tags": [t.strip() for t in (tags or []) if t.strip()],
             },
             "status": status_body,
         }
 
         media = MediaFileUpload(str(path), chunksize=4 * 1024 * 1024, resumable=True)
-        request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
+        request = youtube.videos().insert(
+            part="snippet,status",
+            body=body,
+            media_body=media,
+            notifySubscribers=bool(notify_subscribers),
+        )
 
         response = None
+        retries = 0
         while response is None:
-            status, response = request.next_chunk()
-            if status and progress_cb:
-                progress_cb(int(status.progress() * 100))
+            try:
+                status, response = request.next_chunk()
+                retries = 0
+                if status and progress_cb:
+                    progress_cb(int(status.progress() * 100))
+            except Exception as exc:
+                retries += 1
+                if retries > 3:
+                    raise YouTubeUploadError(f"Upload failed after retries: {exc}") from exc
+                time.sleep(min(2 ** retries, 8))
 
         video_id = (response or {}).get("id")
         if not video_id:

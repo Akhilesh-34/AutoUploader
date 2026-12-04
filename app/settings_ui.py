@@ -99,15 +99,33 @@ class SettingsTab(QWidget):
         # YouTube & Cleanup & General
         y_box = QGroupBox("YouTube, Cleanup & General")
         y_form = QFormLayout(y_box)
-        yt_btn = QPushButton("Connect YouTube Account (OAuth)")
+        yt_btn_row = QHBoxLayout()
+        yt_btn = QPushButton("Connect YouTube")
         yt_btn.clicked.connect(self.connect_youtube)
+        yt_disc_btn = QPushButton("Disconnect")
+        yt_disc_btn.clicked.connect(self.disconnect_youtube)
+        yt_test_btn = QPushButton("Test Connection")
+        yt_test_btn.clicked.connect(self.test_youtube_connection)
+        yt_guide_btn = QPushButton("OAuth Setup Guide")
+        yt_guide_btn.clicked.connect(self.show_oauth_guide)
+        yt_btn_row.addWidget(yt_btn)
+        yt_btn_row.addWidget(yt_disc_btn)
+        yt_btn_row.addWidget(yt_test_btn)
+        yt_btn_row.addWidget(yt_guide_btn)
         self.yt_status = QLabel("Connected" if (self.dashboard.root_dir / "config" / "youtube_token.json").is_file() else "Not connected")
-        y_form.addRow(self.yt_status, yt_btn)
+        y_form.addRow(self.yt_status, yt_btn_row)
 
         self.vis_combo = QComboBox()
         self.vis_combo.addItems(["public", "unlisted", "private"])
         self.vis_combo.setCurrentText(cfg.get("youtube", {}).get("visibility", "public"))
         y_form.addRow("Default visibility", self.vis_combo)
+
+        self.made_for_kids = QCheckBox("Uploads are made for kids (COPPA)")
+        self.made_for_kids.setChecked(bool(cfg.get("youtube", {}).get("made_for_kids", False)))
+        self.notify_subs = QCheckBox("Notify subscribers on publish")
+        self.notify_subs.setChecked(bool(cfg.get("youtube", {}).get("notify_subscribers", True)))
+        y_form.addRow("", self.made_for_kids)
+        y_form.addRow("", self.notify_subs)
 
         self.auto_recycle = QCheckBox("Move original & edited files to Recycle Bin after verified upload")
         self.auto_recycle.setChecked(bool(cfg.get("cleanup", {}).get("auto_recycle_after_verified_upload", False)))
@@ -137,6 +155,44 @@ class SettingsTab(QWidget):
         except YouTubeUploadError as exc:
             QMessageBox.critical(self, "OAuth Failed", str(exc))
 
+    def disconnect_youtube(self):
+        yt = YouTubeClient(
+            self.dashboard.root_dir / "config" / "client_secrets.json",
+            self.dashboard.root_dir / "config" / "youtube_token.json",
+        )
+        yt.disconnect()
+        self.yt_status.setText("Not connected")
+        QMessageBox.information(self, "Disconnected", "YouTube token removed.")
+
+    def test_youtube_connection(self):
+        yt = YouTubeClient(
+            self.dashboard.root_dir / "config" / "client_secrets.json",
+            self.dashboard.root_dir / "config" / "youtube_token.json",
+        )
+        try:
+            info = yt.get_channel_info()
+            self.yt_status.setText(f"Connected: {info['channel_name']} ({info['channel_id']})")
+            QMessageBox.information(
+                self,
+                "YouTube Connected",
+                f"Channel: {info['channel_name']}\nID: {info['channel_id']}",
+            )
+        except YouTubeUploadError as exc:
+            QMessageBox.warning(self, "Connection Test Failed", str(exc))
+
+    def show_oauth_guide(self):
+        QMessageBox.information(
+            self,
+            "Google Cloud OAuth Setup Guide",
+            "1. Create a Google Cloud project.\n"
+            "2. Enable 'YouTube Data API v3'.\n"
+            "3. Configure the OAuth consent screen.\n"
+            "4. Create OAuth 2.0 Client ID (Application type: Desktop app).\n"
+            "5. Download the JSON file and save it as:\n"
+            f"   {self.dashboard.root_dir / 'config' / 'client_secrets.json'}\n"
+            "6. Click 'Connect YouTube' in Settings.",
+        )
+
     def save_all(self):
         candidate = copy.deepcopy(self.dashboard.cfg)
         candidate["folders"]["raw"] = self.raw_edit.text().strip()
@@ -150,6 +206,8 @@ class SettingsTab(QWidget):
             "margin_y": self.wm_my.value(),
         }
         candidate["youtube"]["visibility"] = self.vis_combo.currentText()
+        candidate["youtube"]["made_for_kids"] = self.made_for_kids.isChecked()
+        candidate["youtube"]["notify_subscribers"] = self.notify_subs.isChecked()
         candidate["cleanup"]["auto_recycle_after_verified_upload"] = self.auto_recycle.isChecked()
         candidate["cleanup"]["require_confirmation"] = self.req_confirm.isChecked()
         candidate.setdefault("ffmpeg", {})["ffmpeg_path"] = self.ffmpeg_edit.text().strip()

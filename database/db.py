@@ -79,6 +79,11 @@ class JobDatabase:
                 "description": "TEXT",
                 "hashtags": "TEXT",
                 "visibility": "TEXT",
+                "tags": "TEXT",
+                "category_id": "TEXT",
+                "pinned_comment": "TEXT",
+                "user_topic": "TEXT",
+                "metadata_json": "TEXT",
             }
             for col_name, col_def in migrations.items():
                 if col_name not in existing_cols:
@@ -355,14 +360,40 @@ class JobDatabase:
                 WHERE id=?
             """, (processed_path, processing_status, notes, now, job_id))
 
-    def update_upload_metadata(self, job_id, title: str, description: str, hashtags: str, visibility: str):
+    def update_upload_metadata(
+        self,
+        job_id,
+        title: str,
+        description: str,
+        hashtags: str,
+        visibility: str,
+        tags: str = "",
+        category_id: str = "22",
+        pinned_comment: str = "",
+        user_topic: str = "",
+        metadata_json: str = None,
+    ):
         now = datetime.now(timezone.utc).isoformat()
         with self.connect() as con:
             con.execute("""
                 UPDATE jobs
-                SET title=?, description=?, hashtags=?, visibility=?, updated_at=?
+                SET title=?, description=?, hashtags=?, visibility=?,
+                    tags=?, category_id=?, pinned_comment=?, user_topic=?,
+                    metadata_json=COALESCE(?, metadata_json), updated_at=?
                 WHERE id=?
-            """, (title, description, hashtags, visibility, now, job_id))
+            """, (
+                title,
+                description,
+                hashtags,
+                visibility,
+                tags,
+                category_id,
+                pinned_comment,
+                user_topic,
+                metadata_json,
+                now,
+                job_id,
+            ))
 
     def record_upload_result(self, job_id, upload_status: str, video_id: str = None, url: str = None, scheduled_publish_time: str = None, verified: bool = False):
         now = datetime.now(timezone.utc).isoformat()
