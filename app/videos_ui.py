@@ -261,7 +261,7 @@ class UploadWorker(QThread):
                 confirmation_granted=self.confirm_cleanup,
             )
             self.finished_signal.emit(True, f"{status_str}: {res['url']} (Cleanup: {c_res['cleanup_status']})")
-        except CleanupError as exc:
+        except (CleanupError, ValueError, Exception) as exc:
             self.finished_signal.emit(
                 True,
                 f"{status_str}: {res['url']}\n\nWarning: Video uploaded successfully, but local cleanup failed: {exc}",

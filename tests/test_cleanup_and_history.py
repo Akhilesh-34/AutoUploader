@@ -102,15 +102,25 @@ class TestCleanupAndHistory(unittest.TestCase):
                 safe_cleanup_job(db, jid, raw_dir, final_dir, enabled=True, confirmation_granted=True)
             self.assertEqual(db.get_job(jid)["cleanup_status"], "FAILED")
 
-            # Outside configured folder -> ValueError
+            # Outside configured folder -> CleanupError
             outside = t / "outside.mp4"
             outside.write_bytes(b"out")
             db.add_scanned_video(outside, "sha_out", 5.0, "1080x1920", 3)
             jid2 = db.list_jobs()[0]["id"]
             db.record_upload_result(jid2, "UPLOADED", video_id="yt_3", url="https://youtube.com/watch?v=yt_3", verified=True)
-            with self.assertRaises(ValueError):
+            with self.assertRaises(CleanupError):
                 safe_cleanup_job(db, jid2, raw_dir, final_dir, enabled=True, confirmation_granted=True)
             self.assertTrue(outside.is_file())
+
+            # PowerShell unavailable and nonzero exit code
+            with patch("subprocess.run", side_effect=FileNotFoundError("no powershell")):
+                with self.assertRaises(CleanupError):
+                    move_to_recycle_bin(outside)
+            with patch("subprocess.run") as mock_run:
+                mock_run.return_value.returncode = 1
+                mock_run.return_value.stderr = "Access denied"
+                with self.assertRaises(CleanupError):
+                    move_to_recycle_bin(outside)
 
     @unittest.skipUnless(os.environ.get("RUN_REAL_RECYCLE_TEST") == "1", "Opt-in real Windows Recycle Bin test")
     def test_real_windows_recycle_bin_with_special_chars(self):

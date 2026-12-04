@@ -40,13 +40,15 @@ class UploadHistoryTab(QWidget):
         btn_copy = QPushButton("Copy YouTube URL")
         btn_meta = QPushButton("View Saved Metadata")
         btn_retry = QPushButton("Retry Cleanup")
+        btn_diag = QPushButton("Cleanup Diagnostic")
         btn_del = QPushButton("Delete History Record")
         btn_open.clicked.connect(self.open_selected_url)
         btn_copy.clicked.connect(self.copy_selected_url)
         btn_meta.clicked.connect(self.view_saved_metadata)
         btn_retry.clicked.connect(self.retry_cleanup)
+        btn_diag.clicked.connect(self.show_cleanup_diagnostic)
         btn_del.clicked.connect(self.delete_selected_record)
-        for b in (btn_open, btn_copy, btn_meta, btn_retry, btn_del):
+        for b in (btn_open, btn_copy, btn_meta, btn_retry, btn_diag, btn_del):
             row.addWidget(b)
         row.addStretch()
         layout.addLayout(row)
@@ -124,9 +126,35 @@ class UploadHistoryTab(QWidget):
             )
             self.dashboard.refresh_jobs()
             QMessageBox.information(self, "Cleanup Complete", f"Cleanup status: {res['cleanup_status']}")
-        except CleanupError as exc:
+        except (CleanupError, ValueError, Exception) as exc:
             self.dashboard.refresh_jobs()
             QMessageBox.warning(self, "Cleanup Failed", str(exc))
+
+    def show_cleanup_diagnostic(self):
+        if not self.dashboard:
+            return
+        from app.dashboard import absolute_path
+        c_cfg = self.dashboard.cfg.get("cleanup", {})
+        raw_root = Path(absolute_path(self.dashboard.cfg["folders"]["raw"]))
+        final_root = Path(absolute_path(self.dashboard.cfg["folders"]["final"]))
+        lines = [
+            f"Auto cleanup enabled: {c_cfg.get('auto_recycle_after_verified_upload', True)}",
+            f"Confirmation required: {c_cfg.get('require_confirmation', True)}",
+            f"Configured raw folder: {raw_root}",
+            f"Configured final folder: {final_root}",
+        ]
+        jid = self._selected_job_id()
+        if jid is not None:
+            job = self.dashboard.db.get_job(jid)
+            if job:
+                src = Path(job["source_path"]) if job["source_path"] else None
+                fin = Path(job["final_path"]) if job["final_path"] else None
+                lines.extend([
+                    f"Job ID: {jid} | Cleanup status: {job['cleanup_status']}",
+                    f"Raw path: {src} (exists={src.is_file() if src else False}, deleted={bool(job['raw_deleted'])})",
+                    f"Final path: {fin} (exists={fin.is_file() if fin else False}, deleted={bool(job['final_deleted'])})",
+                ])
+        QMessageBox.information(self, "Cleanup Diagnostic", "\n".join(lines))
 
     def delete_selected_record(self):
         jid = self._selected_job_id()

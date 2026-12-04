@@ -14,8 +14,12 @@ class CleanupError(Exception):
 
 
 def move_to_recycle_bin(file_path: Path) -> None:
-    """Move a file to the Windows Recycle Bin using PowerShell -EncodedCommand (handles spaces/apostrophes/Unicode)."""
-    target = str(Path(file_path).resolve()).replace("'", "''")
+    """Move a file to the Windows Recycle Bin using PowerShell -EncodedCommand."""
+    p = Path(file_path).resolve()
+    if not p.is_file():
+        raise CleanupError(f"Cannot recycle missing file: {p}")
+
+    target = str(p).replace("'", "''")
     ps_script = (
         "$ErrorActionPreference = 'Stop'; "
         "Add-Type -AssemblyName Microsoft.VisualBasic; "
@@ -23,16 +27,26 @@ def move_to_recycle_bin(file_path: Path) -> None:
         "'OnlyErrorDialogs', 'SendToRecycleBin')"
     )
     encoded = base64.b64encode(ps_script.encode("utf-16-le")).decode("ascii")
-    proc = subprocess.run(
-        ["powershell", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
-        capture_output=True,
-        text=True,
-        timeout=30,
-        shell=False,
-        check=False,
-    )
+    try:
+        proc = subprocess.run(
+            ["powershell", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            shell=False,
+            check=False,
+        )
+    except FileNotFoundError as exc:
+        raise CleanupError("PowerShell executable not found; cannot move file to Recycle Bin.") from exc
+    except OSError as exc:
+        raise CleanupError(f"Failed to launch PowerShell for Recycle Bin: {exc}") from exc
+
     if proc.returncode != 0:
-        raise CleanupError(f"Failed moving {file_path} to Recycle Bin: {proc.stderr.strip() or proc.stdout.strip()}")
+        err = proc.stderr.strip() or proc.stdout.strip() or f"exit code {proc.returncode}"
+        raise CleanupError(f"Failed moving {p} to Recycle Bin: {err}")
+
+    if p.exists():
+        raise CleanupError(f"Recycle Bin reported success, but file still exists on disk: {p}")
 
 
 def safe_cleanup_job(
@@ -61,15 +75,28 @@ def safe_cleanup_job(
     raw_candidate = None if raw_deleted else job["source_path"]
     final_candidate = None if final_deleted else job["final_path"]
 
-    targets = validate_cleanup_targets(raw_candidate, final_candidate, raw_root, final_root)
-    if not targets and not (raw_deleted and final_deleted):
+    logger.info(
+        "Cleanup diagnostics job=%s raw_root=%s final_root=%s source_path=%s final_path=%s",
+        job_id, raw_root, final_root, job["source_path"], job["final_path"]
+    )
+
+    try:
+        targets = validate_cleanup_targets(raw_candidate, final_candidate, raw_root, final_root)
+    except ValueError as exc:
         db.record_cleanup_result(job_id, "FAILED", raw_deleted=raw_deleted, final_deleted=final_deleted)
-        raise CleanupError("Expected raw or edited video file is missing on disk.")
+        raise CleanupError(str(exc)) from exc
+
+    errors = []
+    if not raw_deleted:
+        if not raw_candidate or not Path(raw_candidate).is_file():
+            errors.append(f"Raw file missing: {raw_candidate}")
+    if not final_deleted:
+        if not final_candidate or not Path(final_candidate).is_file():
+            errors.append(f"Final file missing: {final_candidate}")
 
     src_resolved = Path(job["source_path"]).resolve() if job["source_path"] else None
     fin_resolved = Path(job["final_path"]).resolve() if job["final_path"] else None
 
-    errors = []
     moved_any = False
     for target in targets:
         try:
@@ -90,10 +117,10 @@ def safe_cleanup_job(
             except OSError:
                 pass
 
-    if errors:
+    if errors or not (raw_deleted and final_deleted):
         status = "PARTIAL_CLEANUP" if (moved_any or raw_deleted or final_deleted) else "FAILED"
         db.record_cleanup_result(job_id, status, raw_deleted=raw_deleted, final_deleted=final_deleted)
-        raise CleanupError(f"{status}: {'; '.join(errors)}")
+        raise CleanupError(f"{status}: {'; '.join(errors) or 'Incomplete cleanup'}")
 
     db.record_cleanup_result(job_id, "COMPLETED", raw_deleted=raw_deleted, final_deleted=final_deleted)
     logger.info("Safely recycled files for verified job %s (COMPLETED)", job_id)
