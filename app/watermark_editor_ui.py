@@ -18,6 +18,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from core.watermark_processor import compute_watermark_geometry
+
 PRESET_COORDS = {
     "Top Left": (2.0, 2.0),
     "Top Center": (50.0, 2.0),
@@ -92,16 +94,19 @@ class WatermarkPreviewCanvas(QWidget):
         return QRect(vx, vy, vw, vh)
 
     def _watermark_rect(self, vrect: QRect) -> QRect:
-        wm_w = max(12, int(vrect.width() * (self._size_pct / 100.0)))
-        if self._wm_pixmap and not self._wm_pixmap.isNull() and self._wm_pixmap.width() > 0:
-            wm_h = max(12, int(wm_w * (self._wm_pixmap.height() / self._wm_pixmap.width())))
-        else:
-            wm_h = max(12, int(wm_w * 0.5))
-        max_x = max(0, vrect.width() - wm_w)
-        max_y = max(0, vrect.height() - wm_h)
-        wx = vrect.left() + int(max_x * (self._x_pct / 100.0))
-        wy = vrect.top() + int(max_y * (self._y_pct / 100.0))
-        return QRect(wx, wy, wm_w, wm_h)
+        iw = self._wm_pixmap.width() if (self._wm_pixmap and not self._wm_pixmap.isNull()) else 100
+        ih = self._wm_pixmap.height() if (self._wm_pixmap and not self._wm_pixmap.isNull()) else 50
+        geom = compute_watermark_geometry(
+            vrect.width(),
+            vrect.height(),
+            iw,
+            ih,
+            self._x_pct,
+            self._y_pct,
+            self._size_pct,
+            self._opacity,
+        )
+        return QRect(vrect.left() + geom["x"], vrect.top() + geom["y"], geom["wm_w"], geom["wm_h"])
 
     def paintEvent(self, _event):
         painter = QPainter(self)

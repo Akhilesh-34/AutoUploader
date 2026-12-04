@@ -116,6 +116,8 @@ class WatermarkWorker(QThread):
                     opacity=prof["opacity"],
                     margin_x_percent=prof.get("margin_x_percent"),
                     margin_y_percent=prof.get("margin_y_percent"),
+                    x_percent=prof.get("x_percent"),
+                    y_percent=prof.get("y_percent"),
                     ffmpeg_path=ffmpeg_cfg.get("ffmpeg_path") or None,
                     ffprobe_path=ffprobe_p,
                     overwrite=self.overwrite,

@@ -15,7 +15,7 @@ from app.dashboard import Dashboard
 from core.cleanup_manager import CleanupError, safe_cleanup_job
 from core.scanner import sha256_file
 from core.video_scanner import scan_raw_folder
-from core.watermark_processor import WatermarkError, apply_watermark, select_watermark_profile
+from core.watermark_processor import WatermarkError, apply_watermark, compute_watermark_geometry, select_watermark_profile
 from core.youtube_client import YouTubeClient, YouTubeUploadError
 from database.db import JobDatabase
 
@@ -137,6 +137,38 @@ class TestSimplifiedWorkflow(unittest.TestCase):
         sq = select_watermark_profile(1080, 1080, cfg)
         self.assertEqual(sq["orientation"], "square")
         self.assertEqual(sq["scale_percent"], 18.0)
+
+    def test_shared_watermark_geometry_and_vertical_render(self):
+        # Test exact user-reported parameters: X=94.05%, Y=95.93%, Size=25%, Opacity=85%
+        g = compute_watermark_geometry(1080, 1920, 200, 100, x_percent=94.05, y_percent=95.93, size_percent=25.0, opacity=0.85)
+        self.assertEqual(g["wm_w"], 270)
+        self.assertEqual(g["wm_h"], 135)
+        self.assertGreaterEqual(g["x"], 0)
+        self.assertLessEqual(g["x"] + g["wm_w"], 1080)
+        self.assertGreaterEqual(g["y"], 0)
+        self.assertLessEqual(g["y"] + g["wm_h"], 1920)
+
+        # Corners and centre
+        for xp, yp in ((0.0, 0.0), (100.0, 0.0), (0.0, 100.0), (100.0, 100.0), (50.0, 50.0)):
+            gc = compute_watermark_geometry(1080, 1920, 200, 100, x_percent=xp, y_percent=yp, size_percent=25.0)
+            self.assertLessEqual(gc["x"] + gc["wm_w"], 1080)
+            self.assertLessEqual(gc["y"] + gc["wm_h"], 1920)
+
+        if shutil.which("ffmpeg") and shutil.which("ffprobe"):
+            with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+                t = Path(tmp)
+                vid = t / "vert.mp4"
+                wm = t / "logo.png"
+                subprocess.run(
+                    ["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=blue:s=360x640:d=1.0", "-pix_fmt", "yuv420p", str(vid)],
+                    capture_output=True,
+                    check=True,
+                )
+                _create_synthetic_png(wm)
+                res = apply_watermark(
+                    vid, wm, t / "out", scale_percent=25.0, opacity=0.85, x_percent=94.05, y_percent=95.93, overwrite=True
+                )
+                self.assertEqual(res["output_meta"]["resolution"], "360x640")
 
 
 if __name__ == "__main__":

@@ -28,6 +28,51 @@ def _overlay_coords(position: str, mx: int, my: int) -> str:
     return f"W-w-{mx}:H-h-{my}"
 
 
+def compute_watermark_geometry(
+    video_w: int,
+    video_h: int,
+    wm_img_w: int,
+    wm_img_h: int,
+    x_percent: float = 96.0,
+    y_percent: float = 95.0,
+    size_percent: float = 18.0,
+    opacity: float = 0.85,
+) -> Dict[str, Any]:
+    """Single shared watermark geometry calculation for both preview and FFmpeg render.
+
+    Convention: x_percent (0..100) and y_percent (0..100) position the watermark's
+    top-left corner within the valid non-clipping range [0, video_w - wm_w] and
+    [0, video_h - wm_h].
+    """
+    vw = max(1, int(video_w))
+    vh = max(1, int(video_h))
+    iw = max(1, int(wm_img_w))
+    ih = max(1, int(wm_img_h))
+    size_pct = max(2.0, min(95.0, float(size_percent)))
+    wm_w = max(2, round(vw * (size_pct / 100.0)))
+    wm_h = max(2, round(wm_w * (ih / iw)))
+    # Ensure wm_h does not exceed video height
+    if wm_h > vh:
+        wm_h = vh
+        wm_w = max(2, round(wm_h * (iw / ih)))
+
+    max_x = max(0, vw - wm_w)
+    max_y = max(0, vh - wm_h)
+    xp = max(0.0, min(100.0, float(x_percent)))
+    yp = max(0.0, min(100.0, float(y_percent)))
+    x = round(max_x * (xp / 100.0))
+    y = round(max_y * (yp / 100.0))
+    alpha = max(0.0, min(1.0, float(opacity)))
+
+    return {
+        "wm_w": wm_w,
+        "wm_h": wm_h,
+        "x": x,
+        "y": y,
+        "opacity": alpha,
+    }
+
+
 def select_watermark_profile(width: int, height: int, cfg: Dict[str, Any]) -> Dict[str, Any]:
     """Select Landscape/Square or Portrait watermark profile based on video dimensions."""
     landscape = cfg.get("watermark", {})
@@ -36,6 +81,8 @@ def select_watermark_profile(width: int, height: int, cfg: Dict[str, Any]) -> Di
         return {
             "orientation": "portrait",
             "position": portrait.get("position", "bottom-right"),
+            "x_percent": float(portrait.get("x_percent", 96.0)),
+            "y_percent": float(portrait.get("y_percent", 95.0)),
             "scale_percent": float(portrait.get("scale_percent", 9.0)),
             "opacity": float(portrait.get("opacity", landscape.get("opacity", 0.85))),
             "margin_x_percent": float(portrait.get("margin_x_percent", 4.0)),
@@ -44,6 +91,8 @@ def select_watermark_profile(width: int, height: int, cfg: Dict[str, Any]) -> Di
     return {
         "orientation": "landscape" if width > height else "square",
         "position": landscape.get("position", "bottom-right"),
+        "x_percent": float(landscape.get("x_percent", 98.0)),
+        "y_percent": float(landscape.get("y_percent", 98.0)),
         "scale_percent": float(landscape.get("scale_percent", 18.0)),
         "opacity": float(landscape.get("opacity", 0.85)),
         "margin_x_percent": float(landscape.get("margin_x_percent", 2.0)),
@@ -64,6 +113,8 @@ def apply_watermark(
     margin_y: int = 24,
     margin_x_percent: Optional[float] = None,
     margin_y_percent: Optional[float] = None,
+    x_percent: Optional[float] = None,
+    y_percent: Optional[float] = None,
     ffmpeg_path: Optional[str] = None,
     ffprobe_path: Optional[str] = None,
     overwrite: bool = False,
@@ -92,19 +143,35 @@ def apply_watermark(
         raise WatermarkError(f"Output file already exists: {final_output}")
 
     temp_output = out_dir / f".tmp_wm_{uuid.uuid4().hex[:8]}{src.suffix}"
-    scale_frac = max(0.02, min(0.95, float(scale_percent) / 100.0))
-    alpha = max(0.05, min(1.0, float(opacity)))
     src_w = int(src_meta.get("width") or 0)
     src_h = int(src_meta.get("height") or 0)
-    px_mx = round(src_w * float(margin_x_percent) / 100.0) if (margin_x_percent is not None and src_w > 0) else int(margin_x)
-    px_my = round(src_h * float(margin_y_percent) / 100.0) if (margin_y_percent is not None and src_h > 0) else int(margin_y)
-    coords = _overlay_coords(position, px_mx, px_my)
 
-    filter_complex = (
-        f"[1:v][0:v]scale2ref=w=main_w*{scale_frac:.4f}:h=-1[wm][base];"
-        f"[wm]format=rgba,colorchannelmixer=aa={alpha:.3f}[wm_a];"
-        f"[base][wm_a]overlay={coords}:format=auto[outv]"
-    )
+    if x_percent is not None and y_percent is not None and src_w > 0 and src_h > 0:
+        try:
+            wm_meta = probe_media(wm, ffprobe_path=ffprobe_path)
+            wm_iw = int(wm_meta.get("width") or 100)
+            wm_ih = int(wm_meta.get("height") or 100)
+        except MediaProbeError:
+            wm_iw, wm_ih = 100, 100
+        geom = compute_watermark_geometry(
+            src_w, src_h, wm_iw, wm_ih, x_percent, y_percent, scale_percent, opacity
+        )
+        filter_complex = (
+            f"[1:v]scale={geom['wm_w']}:{geom['wm_h']},format=rgba,"
+            f"colorchannelmixer=aa={geom['opacity']:.3f}[wm_a];"
+            f"[0:v][wm_a]overlay={geom['x']}:{geom['y']}:format=auto[outv]"
+        )
+    else:
+        scale_frac = max(0.02, min(0.95, float(scale_percent) / 100.0))
+        alpha = max(0.05, min(1.0, float(opacity)))
+        px_mx = round(src_w * float(margin_x_percent) / 100.0) if (margin_x_percent is not None and src_w > 0) else int(margin_x)
+        px_my = round(src_h * float(margin_y_percent) / 100.0) if (margin_y_percent is not None and src_h > 0) else int(margin_y)
+        coords = _overlay_coords(position, px_mx, px_my)
+        filter_complex = (
+            f"[1:v][0:v]scale2ref=w=main_w*{scale_frac:.4f}:h=-1[wm][base];"
+            f"[wm]format=rgba,colorchannelmixer=aa={alpha:.3f}[wm_a];"
+            f"[base][wm_a]overlay={coords}:format=auto[outv]"
+        )
 
     cmd = [
         ffmpeg, "-y",
