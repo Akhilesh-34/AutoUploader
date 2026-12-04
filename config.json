@@ -1,8 +1,8 @@
 {
   "folders": {
     "raw": "D:/Test/Raw",
-    "final": "storage/final",
-    "watermark_image": "storage/watermark/after_action_logo.webp",
+    "final": "D:/Z_ AA/Z_Edits/After Action/Final",
+    "watermark_image": "D:/Z_ AA/Z_Edits/After Action/Image/ChatGPT Image Aug 7, 2026, 02_24_44 PM.png",
     "thumbnails": "storage/thumbnails",
     "recursive_scan": false,
     "music": "storage/music",
@@ -15,9 +15,16 @@
   "watermark": {
     "position": "bottom-right",
     "scale_percent": 22.0,
-    "opacity": 0.8,
-    "margin_x": 23,
-    "margin_y": 24
+    "opacity": 0.6,
+    "margin_x_percent": 2.0,
+    "margin_y_percent": 0.0
+  },
+  "watermark_portrait": {
+    "position": "bottom-right",
+    "scale_percent": 25.0,
+    "opacity": 0.85,
+    "margin_x_percent": 4.0,
+    "margin_y_percent": 2.0
   },
   "ffmpeg": {
     "ffmpeg_path": "",
@@ -47,10 +54,14 @@
     "visibility": "unlisted",
     "category": "22",
     "made_for_kids": false,
-    "notify_subscribers": true
+    "notify_subscribers": true,
+    "connected": true,
+    "channel_id": "UCM4Zw4LmboiHh3w2vCBVADg",
+    "channel_title": "After Action",
+    "last_checked_at": "2026-12-04T08:45:58.958859+00:00"
   },
   "cleanup": {
-    "auto_recycle_after_verified_upload": false,
+    "auto_recycle_after_verified_upload": true,
     "require_confirmation": true,
     "use_recycle_bin_when_supported": true,
     "keep_upload_manifest": true,
@@ -64,5 +75,10 @@
     "max_frames_per_request": 3,
     "batch_size": 3,
     "auto_analyze_on_scan": false
+  },
+  "window": {
+    "width": 1920,
+    "height": 1080,
+    "maximized": false
   }
 }

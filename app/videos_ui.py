@@ -239,22 +239,31 @@ class UploadWorker(QThread):
                 scheduled_publish_time=res.get("publish_at"),
                 verified=True,
             )
-            cleanup_cfg = self.cfg.get("cleanup", {})
-            if cleanup_cfg.get("auto_recycle_after_verified_upload", False):
-                raw_root = self._abs(self.cfg["folders"]["raw"])
-                final_root = self._abs(self.cfg["folders"]["final"])
-                safe_cleanup_job(
-                    self.db,
-                    self.job_id,
-                    raw_root,
-                    final_root,
-                    enabled=True,
-                    confirmation_granted=self.confirm_cleanup,
-                )
-            self.finished_signal.emit(True, f"{status_str}: {res['url']}")
-        except (YouTubeUploadError, CleanupError, Exception) as exc:
+        except (YouTubeUploadError, Exception) as exc:
             self.db.record_upload_result(self.job_id, upload_status="FAILED", verified=False)
             self.finished_signal.emit(False, str(exc))
+            return
+
+        # Separate cleanup phase: never overwrite a verified upload as FAILED
+        cleanup_cfg = self.cfg.get("cleanup", {})
+        auto_enabled = bool(cleanup_cfg.get("auto_recycle_after_verified_upload", True))
+        try:
+            raw_root = self._abs(self.cfg["folders"]["raw"])
+            final_root = self._abs(self.cfg["folders"]["final"])
+            c_res = safe_cleanup_job(
+                self.db,
+                self.job_id,
+                raw_root,
+                final_root,
+                enabled=auto_enabled,
+                confirmation_granted=self.confirm_cleanup,
+            )
+            self.finished_signal.emit(True, f"{status_str}: {res['url']} (Cleanup: {c_res['cleanup_status']})")
+        except CleanupError as exc:
+            self.finished_signal.emit(
+                True,
+                f"{status_str}: {res['url']}\n\nWarning: Video uploaded successfully, but local cleanup failed: {exc}",
+            )
 
 
 class VideosTab(QWidget):
@@ -706,7 +715,7 @@ class VideosTab(QWidget):
             publish_at = dt.isoformat().replace("+00:00", "Z")
 
         confirm_cleanup = True
-        if self.dashboard.cfg.get("cleanup", {}).get("auto_recycle_after_verified_upload", False):
+        if self.dashboard.cfg.get("cleanup", {}).get("auto_recycle_after_verified_upload", True):
             if self.dashboard.cfg.get("cleanup", {}).get("require_confirmation", True):
                 ans = QMessageBox.question(
                     self,

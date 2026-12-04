@@ -1,3 +1,4 @@
+import base64
 import subprocess
 from pathlib import Path
 from typing import Any, Dict
@@ -13,15 +14,17 @@ class CleanupError(Exception):
 
 
 def move_to_recycle_bin(file_path: Path) -> None:
-    """Move a file to the Windows Recycle Bin using Microsoft.VisualBasic.FileIO."""
+    """Move a file to the Windows Recycle Bin using PowerShell -EncodedCommand (handles spaces/apostrophes/Unicode)."""
     target = str(Path(file_path).resolve()).replace("'", "''")
-    ps_cmd = (
+    ps_script = (
+        "$ErrorActionPreference = 'Stop'; "
         "Add-Type -AssemblyName Microsoft.VisualBasic; "
         f"[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('{target}', "
         "'OnlyErrorDialogs', 'SendToRecycleBin')"
     )
+    encoded = base64.b64encode(ps_script.encode("utf-16-le")).decode("ascii")
     proc = subprocess.run(
-        ["powershell", "-NoProfile", "-Command", ps_cmd],
+        ["powershell", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
         capture_output=True,
         text=True,
         timeout=30,
@@ -29,7 +32,7 @@ def move_to_recycle_bin(file_path: Path) -> None:
         check=False,
     )
     if proc.returncode != 0:
-        raise CleanupError(f"Failed moving {file_path} to Recycle Bin: {proc.stderr.strip()}")
+        raise CleanupError(f"Failed moving {file_path} to Recycle Bin: {proc.stderr.strip() or proc.stdout.strip()}")
 
 
 def safe_cleanup_job(
@@ -50,21 +53,28 @@ def safe_cleanup_job(
         raise CleanupError("Refusing cleanup: YouTube upload or URL is not verified.")
 
     if not cleanup_is_allowed(bool(job["upload_verified"]), enabled, confirmation_granted):
-        raise CleanupError("Cleanup not permitted (disabled or confirmation not granted).")
-
-    targets = validate_cleanup_targets(
-        job["source_path"], job["final_path"], raw_root, final_root
-    )
+        db.record_cleanup_result(job_id, "SKIPPED", raw_deleted=bool(job["raw_deleted"]), final_deleted=bool(job["final_deleted"]))
+        return {"raw_deleted": bool(job["raw_deleted"]), "final_deleted": bool(job["final_deleted"]), "cleanup_status": "SKIPPED"}
 
     raw_deleted = bool(job["raw_deleted"])
     final_deleted = bool(job["final_deleted"])
+    raw_candidate = None if raw_deleted else job["source_path"]
+    final_candidate = None if final_deleted else job["final_path"]
+
+    targets = validate_cleanup_targets(raw_candidate, final_candidate, raw_root, final_root)
+    if not targets and not (raw_deleted and final_deleted):
+        db.record_cleanup_result(job_id, "FAILED", raw_deleted=raw_deleted, final_deleted=final_deleted)
+        raise CleanupError("Expected raw or edited video file is missing on disk.")
+
     src_resolved = Path(job["source_path"]).resolve() if job["source_path"] else None
     fin_resolved = Path(job["final_path"]).resolve() if job["final_path"] else None
 
     errors = []
+    moved_any = False
     for target in targets:
         try:
             move_to_recycle_bin(target)
+            moved_any = True
             if src_resolved and target == src_resolved:
                 raw_deleted = True
             if fin_resolved and target == fin_resolved:
@@ -81,8 +91,9 @@ def safe_cleanup_job(
                 pass
 
     if errors:
-        db.record_cleanup_result(job_id, "PARTIAL_CLEANUP", raw_deleted=raw_deleted, final_deleted=final_deleted)
-        raise CleanupError(f"Partial cleanup: {'; '.join(errors)}")
+        status = "PARTIAL_CLEANUP" if (moved_any or raw_deleted or final_deleted) else "FAILED"
+        db.record_cleanup_result(job_id, status, raw_deleted=raw_deleted, final_deleted=final_deleted)
+        raise CleanupError(f"{status}: {'; '.join(errors)}")
 
     db.record_cleanup_result(job_id, "COMPLETED", raw_deleted=raw_deleted, final_deleted=final_deleted)
     logger.info("Safely recycled files for verified job %s (COMPLETED)", job_id)

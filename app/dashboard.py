@@ -82,7 +82,7 @@ DEFAULT_CONFIG = {
         "made_for_kids": False,
     },
     "cleanup": {
-        "auto_recycle_after_verified_upload": False,
+        "auto_recycle_after_verified_upload": True,
         "require_confirmation": True,
         "use_recycle_bin_when_supported": True,
         "keep_upload_manifest": True,

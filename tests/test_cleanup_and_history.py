@@ -1,3 +1,4 @@
+import os
 import sys
 import tempfile
 import unittest
@@ -7,7 +8,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from core.cleanup_manager import CleanupError, safe_cleanup_job
+from core.cleanup_manager import CleanupError, move_to_recycle_bin, safe_cleanup_job
 from database.db import JobDatabase
 
 
@@ -75,6 +76,49 @@ class TestCleanupAndHistory(unittest.TestCase):
 
             self.assertTrue(db.delete_job(jid))
             self.assertIsNone(db.get_job(jid))
+
+    def test_declined_or_disabled_cleanup_and_missing_or_outside_files(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            t = Path(tmp)
+            db, jid, raw_dir, final_dir, raw, fin, _ = self._setup_job(t)
+            db.record_upload_result(
+                jid, "UPLOADED", video_id="yt_2", url="https://youtube.com/watch?v=yt_2", verified=True
+            )
+
+            # Declined confirmation -> SKIPPED, files remain, upload stays UPLOADED
+            res_declined = safe_cleanup_job(db, jid, raw_dir, final_dir, enabled=True, confirmation_granted=False)
+            self.assertEqual(res_declined["cleanup_status"], "SKIPPED")
+            self.assertTrue(raw.is_file() and fin.is_file())
+            self.assertEqual(db.get_job(jid)["upload_status"], "UPLOADED")
+
+            # Disabled -> SKIPPED
+            res_disabled = safe_cleanup_job(db, jid, raw_dir, final_dir, enabled=False, confirmation_granted=True)
+            self.assertEqual(res_disabled["cleanup_status"], "SKIPPED")
+
+            # Missing files -> FAILED
+            raw.unlink()
+            fin.unlink()
+            with self.assertRaises(CleanupError):
+                safe_cleanup_job(db, jid, raw_dir, final_dir, enabled=True, confirmation_granted=True)
+            self.assertEqual(db.get_job(jid)["cleanup_status"], "FAILED")
+
+            # Outside configured folder -> ValueError
+            outside = t / "outside.mp4"
+            outside.write_bytes(b"out")
+            db.add_scanned_video(outside, "sha_out", 5.0, "1080x1920", 3)
+            jid2 = db.list_jobs()[0]["id"]
+            db.record_upload_result(jid2, "UPLOADED", video_id="yt_3", url="https://youtube.com/watch?v=yt_3", verified=True)
+            with self.assertRaises(ValueError):
+                safe_cleanup_job(db, jid2, raw_dir, final_dir, enabled=True, confirmation_granted=True)
+            self.assertTrue(outside.is_file())
+
+    @unittest.skipUnless(os.environ.get("RUN_REAL_RECYCLE_TEST") == "1", "Opt-in real Windows Recycle Bin test")
+    def test_real_windows_recycle_bin_with_special_chars(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "test 'quote' & unicode_α.mp4"
+            p.write_bytes(b"temp")
+            move_to_recycle_bin(p)
+            self.assertFalse(p.exists())
 
 
 if __name__ == "__main__":
