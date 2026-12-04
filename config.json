@@ -2,13 +2,22 @@
   "folders": {
     "raw": "D:/Test/Raw",
     "final": "D:/Z_ AA/Z_Edits/After Action/Final",
+    "watermark_image": "D:/Z_ AA/Z_Edits/After Action/Image/ChatGPT Image Aug 7, 2026, 02_24_44 PM.png",
+    "thumbnails": "storage/thumbnails",
+    "recursive_scan": false,
     "music": "storage/music",
     "assets": "storage/assets",
     "processing": "storage/processing",
     "published": "storage/published",
     "failed": "storage/failed",
-    "render_tests": "storage/render_tests",
-    "recursive_scan": false
+    "render_tests": "storage/render_tests"
+  },
+  "watermark": {
+    "position": "bottom-right",
+    "scale_percent": 22.0,
+    "opacity": 0.8,
+    "margin_x": 23,
+    "margin_y": 24
   },
   "ffmpeg": {
     "ffmpeg_path": "",
@@ -21,14 +30,6 @@
     "decision_model": "qwen3.5:4b",
     "request_timeout_seconds": 600,
     "num_ctx": 8192
-  },
-  "analysis": {
-    "frame_interval_seconds": 5,
-    "max_frames": 20,
-    "max_frame_dimension": 768,
-    "max_frames_per_request": 3,
-    "batch_size": 3,
-    "auto_analyze_on_scan": false
   },
   "video": {
     "target_aspect_ratio": "9:16",
@@ -43,15 +44,25 @@
     "avoid_reusing_track_until_exhausted": true
   },
   "youtube": {
-    "visibility": "public",
+    "visibility": "unlisted",
     "category": "22",
-    "made_for_kids": false
+    "made_for_kids": false,
+    "notify_subscribers": true
   },
   "cleanup": {
-    "delete_raw_after_verified_upload": true,
-    "delete_final_after_verified_upload": true,
+    "auto_recycle_after_verified_upload": false,
     "require_confirmation": true,
     "use_recycle_bin_when_supported": true,
-    "keep_upload_manifest": true
+    "keep_upload_manifest": true,
+    "delete_raw_after_verified_upload": true,
+    "delete_final_after_verified_upload": true
+  },
+  "analysis": {
+    "frame_interval_seconds": 5,
+    "max_frames": 20,
+    "max_frame_dimension": 768,
+    "max_frames_per_request": 3,
+    "batch_size": 3,
+    "auto_analyze_on_scan": false
   }
 }
