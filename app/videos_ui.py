@@ -65,12 +65,13 @@ class WatermarkWorker(QThread):
     progress_signal = pyqtSignal(str)
     finished_signal = pyqtSignal(int, int, str)
 
-    def __init__(self, db, cfg: Dict[str, Any], root_dir: Path, job_ids: List[int]):
+    def __init__(self, db, cfg: Dict[str, Any], root_dir: Path, job_ids: List[int], overwrite: bool = False):
         super().__init__()
         self.db = db
         self.cfg = cfg
         self.root_dir = Path(root_dir)
         self.job_ids = list(job_ids)
+        self.overwrite = overwrite
 
     def _abs(self, val: str) -> Path:
         p = Path(val).expanduser()
@@ -104,7 +105,7 @@ class WatermarkWorker(QThread):
                     margin_y=int(wm_cfg.get("margin_y", 24)),
                     ffmpeg_path=ffmpeg_cfg.get("ffmpeg_path") or None,
                     ffprobe_path=ffmpeg_cfg.get("ffprobe_path") or None,
-                    overwrite=True,
+                    overwrite=self.overwrite,
                 )
                 self.db.update_watermark_result(jid, res["output_path"], "PROCESSED")
                 ok += 1
@@ -153,6 +154,22 @@ class MetadataWorker(QThread):
             self.error_signal.emit(str(exc))
 
 
+def validate_upload_target(job: Dict[str, Any]) -> Path:
+    """Ensure only a non-empty, PROCESSED watermarked final_path is uploaded (never raw)."""
+    proc_status = job["processing_status"] if "processing_status" in job.keys() else None
+    if proc_status != "PROCESSED":
+        raise YouTubeUploadError(
+            f"Refusing upload: video processing_status is '{proc_status}', expected 'PROCESSED'."
+        )
+    final_path = job["final_path"]
+    if not final_path:
+        raise YouTubeUploadError("Refusing upload: no watermarked final_path recorded.")
+    target = Path(final_path)
+    if not target.is_file() or target.stat().st_size == 0:
+        raise YouTubeUploadError(f"Refusing upload: watermarked file missing or empty: {target}")
+    return target
+
+
 class UploadWorker(QThread):
     progress_signal = pyqtSignal(str)
     finished_signal = pyqtSignal(bool, str)
@@ -175,7 +192,11 @@ class UploadWorker(QThread):
         if not job:
             self.finished_signal.emit(False, "Job not found.")
             return
-        video_to_upload = Path(job["final_path"] or job["source_path"])
+        try:
+            video_to_upload = validate_upload_target(job)
+        except YouTubeUploadError as exc:
+            self.finished_signal.emit(False, str(exc))
+            return
         yt = YouTubeClient(
             self.root_dir / "storage" / "youtube" / "credentials" / "client_secrets.json"
         )
@@ -451,8 +472,28 @@ class VideosTab(QWidget):
             return
         if self._wm_worker and self._wm_worker.isRunning():
             return
+        final_dir = Path(self.dashboard.cfg.get("folders", {}).get("final", "storage/final"))
+        if not final_dir.is_absolute():
+            final_dir = (self.dashboard.root_dir / final_dir).resolve()
+        overwrite = False
+        for jid in ids:
+            job = self.dashboard.db.get_job(jid)
+            if job:
+                src = Path(job["source_path"])
+                if (final_dir / f"{src.stem}_watermarked{src.suffix}").exists():
+                    ans = QMessageBox.question(
+                        self,
+                        "Overwrite Existing Output?",
+                        "One or more watermarked output files already exist in Final folder. Overwrite?",
+                    )
+                    if ans != QMessageBox.StandardButton.Yes:
+                        return
+                    overwrite = True
+                    break
         self.btn_watermark.setEnabled(False)
-        self._wm_worker = WatermarkWorker(self.dashboard.db, self.dashboard.cfg, self.dashboard.root_dir, ids)
+        self._wm_worker = WatermarkWorker(
+            self.dashboard.db, self.dashboard.cfg, self.dashboard.root_dir, ids, overwrite=overwrite
+        )
         self._wm_worker.progress_signal.connect(self.dashboard.set_progress_text)
         self._wm_worker.finished_signal.connect(self._on_wm_done)
         self._wm_worker.start()
