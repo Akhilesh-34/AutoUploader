@@ -1,19 +1,21 @@
 import copy
 from pathlib import Path
 
-from PyQt6.QtCore import QThread, pyqtSignal
+from PyQt6.QtCore import Qt, QThread, pyqtSignal
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
+    QFrame,
     QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QMessageBox,
     QPushButton,
+    QScrollArea,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -40,6 +42,31 @@ class YouTubeAuthWorker(QThread):
             self.error_signal.emit(str(exc))
         except Exception as exc:
             self.error_signal.emit(str(exc))
+
+
+class OAuthDropZone(QFrame):
+    """Drag-and-drop area for importing client_secrets.json."""
+
+    file_dropped = pyqtSignal(str)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setAcceptDrops(True)
+        self.setFrameShape(QFrame.Shape.StyledPanel)
+        self.setMinimumHeight(54)
+        lay = QVBoxLayout(self)
+        lbl = QLabel("Drag and drop client_secrets.json here, or click Browse")
+        lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        lay.addWidget(lbl)
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+
+    def dropEvent(self, event):
+        urls = event.mimeData().urls()
+        if urls:
+            self.file_dropped.emit(urls[0].toLocalFile())
 
 
 class SettingsTab(QWidget):
@@ -161,9 +188,21 @@ class SettingsTab(QWidget):
         yt_btn_row.addWidget(yt_guide_btn)
         yt_cfg = cfg.get("youtube", {})
         secrets_path = self.dashboard.root_dir / "storage" / "youtube" / "credentials" / "client_secrets.json"
-        creds_ok = "Found" if secrets_path.is_file() else "Missing (see OAuth Setup Guide)"
-        self.yt_creds_label = QLabel(f"OAuth credentials: {creds_ok}")
-        y_form.addRow("Credentials file", self.yt_creds_label)
+        creds_ok = "Valid / Imported" if secrets_path.is_file() else "Missing"
+        self.yt_creds_label = QLabel(f"Google OAuth Credentials: {creds_ok}")
+        y_form.addRow("Credentials status", self.yt_creds_label)
+
+        self.oauth_drop = OAuthDropZone()
+        self.oauth_drop.file_dropped.connect(self.import_oauth_file)
+        cred_btn_row = QHBoxLayout()
+        btn_browse_cred = QPushButton("Browse client_secrets.json")
+        btn_browse_cred.clicked.connect(self.browse_oauth_file)
+        btn_remove_cred = QPushButton("Remove Credentials")
+        btn_remove_cred.clicked.connect(self.remove_oauth_file)
+        cred_btn_row.addWidget(btn_browse_cred)
+        cred_btn_row.addWidget(btn_remove_cred)
+        y_form.addRow("", self.oauth_drop)
+        y_form.addRow("", cred_btn_row)
 
         has_token = YouTubeClient(secrets_path).is_authenticated()
         if has_token and yt_cfg.get("connected") and yt_cfg.get("channel_title"):
@@ -206,6 +245,25 @@ class SettingsTab(QWidget):
 
     def _secrets_path(self) -> Path:
         return self.dashboard.root_dir / "storage" / "youtube" / "credentials" / "client_secrets.json"
+
+    def browse_oauth_file(self):
+        p, _ = QFileDialog.getOpenFileName(self, "Select client_secrets.json", "", "JSON (*.json)")
+        if p:
+            self.import_oauth_file(p)
+
+    def import_oauth_file(self, file_path: str):
+        try:
+            name = YouTubeClient.import_client_secrets(Path(file_path), self._secrets_path())
+            self.yt_creds_label.setText(f"Google OAuth Credentials: Valid / Imported ({name})")
+            QMessageBox.information(self, "Credentials Imported", f"Validated and imported {name}.")
+        except YouTubeUploadError as exc:
+            self.yt_creds_label.setText("Google OAuth Credentials: Invalid")
+            QMessageBox.critical(self, "Invalid Credentials", str(exc))
+
+    def remove_oauth_file(self):
+        YouTubeClient.remove_client_secrets(self._secrets_path())
+        self.yt_creds_label.setText("Google OAuth Credentials: Missing")
+        QMessageBox.information(self, "Removed", "Removed stored OAuth client_secrets.json.")
 
     def connect_youtube(self):
         if hasattr(self, "_yt_worker") and self._yt_worker and self._yt_worker.isRunning():

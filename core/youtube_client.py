@@ -56,6 +56,27 @@ class YouTubeClient:
             )
         return data
 
+    @staticmethod
+    def import_client_secrets(source_path: Path, dest_path: Path) -> str:
+        """Validate and copy a user's client_secrets.json into app-managed storage."""
+        src = Path(source_path)
+        if not src.is_file() or src.stat().st_size == 0:
+            raise YouTubeUploadError("Selected OAuth credentials file is missing or empty.")
+        YouTubeClient(src).validate_client_secrets()
+        dest = Path(dest_path)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+        return src.name
+
+    @staticmethod
+    def remove_client_secrets(dest_path: Path) -> bool:
+        """Remove the app-managed client_secrets.json copy."""
+        dest = Path(dest_path)
+        if dest.is_file():
+            dest.unlink()
+            return True
+        return False
+
     def _save_token_json(self, token_json: str) -> None:
         kr = _get_keyring()
         try:

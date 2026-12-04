@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QPushButton,
+    QScrollArea,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -25,6 +26,7 @@ sys.path.insert(0, str(ROOT))
 from app.settings_ui import SettingsTab
 from app.upload_history_ui import UploadHistoryTab
 from app.videos_ui import ScanWorker, VideosTab
+from app.watermark_editor_ui import WatermarkEditorTab
 from database.db import JobDatabase
 
 DEFAULT_CONFIG = {
@@ -143,8 +145,11 @@ class Dashboard(QMainWindow):
         self.db = JobDatabase(ROOT / "database" / "autouploader.sqlite3")
         self._scan_worker = None
         self.setWindowTitle("AutoUploader")
-        self.resize(1180, 790)
+        win_cfg = self.cfg.get("window", {})
+        self.resize(int(win_cfg.get("width", 1280)), int(win_cfg.get("height", 768)))
         self.setMinimumSize(980, 650)
+        if win_cfg.get("maximized"):
+            self.showMaximized()
         self.setStyleSheet("""
             QMainWindow, QWidget { background:#FFFAF3; color:#2B1B1E; font-family:Segoe UI; font-size:10pt; }
             QLabel#brand { font-size:27px; font-weight:750; color:#2B1B1E; }
@@ -194,11 +199,17 @@ class Dashboard(QMainWindow):
 
         self._dashboard_tab()
         self.videos_tab = VideosTab(self)
+        self.watermark_editor_tab = WatermarkEditorTab(self)
         self.history_tab = UploadHistoryTab(self)
         self.settings_tab = SettingsTab(self)
+        settings_scroll = QScrollArea()
+        settings_scroll.setWidgetResizable(True)
+        settings_scroll.setWidget(self.settings_tab)
+
         self.tabs.addTab(self.videos_tab, "Videos")
+        self.tabs.addTab(self.watermark_editor_tab, "Watermark Editor")
         self.tabs.addTab(self.history_tab, "Upload History")
-        self.tabs.addTab(self.settings_tab, "Settings")
+        self.tabs.addTab(settings_scroll, "Settings")
 
         self.progress_label = QLabel("Ready")
         self.progress_label.setObjectName("muted")
@@ -318,6 +329,19 @@ class Dashboard(QMainWindow):
 
         self.videos_tab.refresh(jobs)
         self.history_tab.refresh(jobs)
+
+    def closeEvent(self, event):
+        try:
+            candidate = copy.deepcopy(self.cfg)
+            candidate["window"] = {
+                "width": self.width(),
+                "height": self.height(),
+                "maximized": self.isMaximized(),
+            }
+            save_config(candidate)
+        except Exception:
+            pass
+        super().closeEvent(event)
 
 
 def run_app():

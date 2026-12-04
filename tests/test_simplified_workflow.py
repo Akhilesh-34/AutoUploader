@@ -54,9 +54,9 @@ class TestSimplifiedWorkflow(unittest.TestCase):
 
     def test_dashboard_has_four_tabs(self):
         w = Dashboard()
-        self.assertEqual(w.tabs.count(), 4)
-        titles = [w.tabs.tabText(i) for i in range(4)]
-        self.assertEqual(titles, ["Dashboard", "Videos", "Upload History", "Settings"])
+        self.assertEqual(w.tabs.count(), 5)
+        titles = [w.tabs.tabText(i) for i in range(5)]
+        self.assertEqual(titles, ["Dashboard", "Videos", "Watermark Editor", "Upload History", "Settings"])
         w.close()
 
     def test_scan_watermark_and_safe_cleanup(self):
