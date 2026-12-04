@@ -68,6 +68,17 @@ class JobDatabase:
                 "render_report_json": "TEXT",
                 "render_started_at": "TEXT",
                 "render_completed_at": "TEXT",
+                "file_size": "INTEGER",
+                "thumbnail_path": "TEXT",
+                "processing_status": "TEXT NOT NULL DEFAULT 'NEW'",
+                "upload_status": "TEXT NOT NULL DEFAULT 'NOT_UPLOADED'",
+                "scheduled_publish_time": "TEXT",
+                "upload_completed_at": "TEXT",
+                "cleanup_status": "TEXT NOT NULL DEFAULT 'NOT_CLEANED'",
+                "title": "TEXT",
+                "description": "TEXT",
+                "hashtags": "TEXT",
+                "visibility": "TEXT",
             }
             for col_name, col_def in migrations.items():
                 if col_name not in existing_cols:
@@ -324,3 +335,56 @@ class JobDatabase:
                     updated_at=?
                 WHERE id=?
             """, (render_output_path, render_report_json, now, now, job_id))
+
+    def add_scanned_video(self, path: Path, content_hash: str, duration: float, resolution: str, file_size: int, thumbnail_path: str = None):
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as con:
+            cur = con.execute("""
+                INSERT OR IGNORE INTO jobs
+                (source_path, filename, content_hash, status, video_duration, resolution, file_size, thumbnail_path, processing_status, upload_status, cleanup_status, created_at, updated_at)
+                VALUES (?, ?, ?, 'queued', ?, ?, ?, ?, 'NEW', 'NOT_UPLOADED', 'NOT_CLEANED', ?, ?)
+            """, (str(path.resolve()), path.name, content_hash, duration, resolution, file_size, thumbnail_path, now, now))
+            return cur.rowcount > 0
+
+    def update_watermark_result(self, job_id, processed_path: str, processing_status: str = "PROCESSED", notes: str = None):
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as con:
+            con.execute("""
+                UPDATE jobs
+                SET final_path=?, processing_status=?, notes=COALESCE(?, notes), updated_at=?
+                WHERE id=?
+            """, (processed_path, processing_status, notes, now, job_id))
+
+    def update_upload_metadata(self, job_id, title: str, description: str, hashtags: str, visibility: str):
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as con:
+            con.execute("""
+                UPDATE jobs
+                SET title=?, description=?, hashtags=?, visibility=?, updated_at=?
+                WHERE id=?
+            """, (title, description, hashtags, visibility, now, job_id))
+
+    def record_upload_result(self, job_id, upload_status: str, video_id: str = None, url: str = None, scheduled_publish_time: str = None, verified: bool = False):
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as con:
+            con.execute("""
+                UPDATE jobs
+                SET upload_status=?,
+                    youtube_video_id=COALESCE(?, youtube_video_id),
+                    youtube_url=COALESCE(?, youtube_url),
+                    scheduled_publish_time=COALESCE(?, scheduled_publish_time),
+                    upload_verified=?,
+                    upload_completed_at=CASE WHEN ? = 1 THEN ? ELSE upload_completed_at END,
+                    status=CASE WHEN ? = 1 THEN 'published' ELSE status END,
+                    updated_at=?
+                WHERE id=?
+            """, (upload_status, video_id, url, scheduled_publish_time, 1 if verified else 0, 1 if verified else 0, now, 1 if verified else 0, now, job_id))
+
+    def record_cleanup_result(self, job_id, cleanup_status: str, raw_deleted: bool = False, final_deleted: bool = False):
+        now = datetime.now(timezone.utc).isoformat()
+        with self.connect() as con:
+            con.execute("""
+                UPDATE jobs
+                SET cleanup_status=?, raw_deleted=?, final_deleted=?, updated_at=?
+                WHERE id=?
+            """, (cleanup_status, 1 if raw_deleted else 0, 1 if final_deleted else 0, now, job_id))

@@ -1,0 +1,156 @@
+import copy
+from pathlib import Path
+
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDoubleSpinBox,
+    QFileDialog,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QSpinBox,
+    QVBoxLayout,
+    QWidget,
+)
+
+from core.youtube_client import YouTubeClient, YouTubeUploadError
+
+
+class SettingsTab(QWidget):
+    """Essential Settings tab: Folders, Watermark, YouTube, Cleanup, General."""
+
+    def __init__(self, dashboard):
+        super().__init__()
+        self.dashboard = dashboard
+        self._build()
+
+    def _path_row(self, form, label: str, initial: str, is_file: bool = False):
+        row = QWidget()
+        h = QHBoxLayout(row)
+        h.setContentsMargins(0, 0, 0, 0)
+        edit = QLineEdit(initial)
+        btn = QPushButton("Browse")
+
+        def browse():
+            if is_file:
+                p, _ = QFileDialog.getOpenFileName(
+                    self, "Choose Watermark Image", "", "Images (*.png *.webp);;All files (*.*)"
+                )
+            else:
+                p = QFileDialog.getExistingDirectory(self, "Choose Folder")
+            if p:
+                edit.setText(p)
+
+        btn.clicked.connect(browse)
+        h.addWidget(edit, 1)
+        h.addWidget(btn)
+        form.addRow(label, row)
+        return edit
+
+    def _build(self):
+        layout = QVBoxLayout(self)
+        cfg = self.dashboard.cfg
+
+        # Folders
+        f_box = QGroupBox("Folders")
+        f_form = QFormLayout(f_box)
+        self.raw_edit = self._path_row(f_form, "Raw Footage Folder", cfg["folders"].get("raw", "storage/input"))
+        self.final_edit = self._path_row(f_form, "Final Footage Folder", cfg["folders"].get("final", "storage/final"))
+        self.wm_edit = self._path_row(
+            f_form,
+            "Watermark Image (PNG/WebP)",
+            cfg["folders"].get("watermark_image", "storage/watermark/after_action_logo.png"),
+            is_file=True,
+        )
+        layout.addWidget(f_box)
+
+        # Watermark
+        w_box = QGroupBox("Watermark (Fixed Position & Size)")
+        w_form = QFormLayout(w_box)
+        wm_cfg = cfg.get("watermark", {})
+        self.wm_pos = QComboBox()
+        self.wm_pos.addItems(["bottom-right", "bottom-left", "top-right", "top-left"])
+        self.wm_pos.setCurrentText(wm_cfg.get("position", "bottom-right"))
+        self.wm_scale = QDoubleSpinBox()
+        self.wm_scale.setRange(2.0, 95.0)
+        self.wm_scale.setValue(float(wm_cfg.get("scale_percent", 18.0)))
+        self.wm_opacity = QDoubleSpinBox()
+        self.wm_opacity.setRange(0.05, 1.0)
+        self.wm_opacity.setSingleStep(0.05)
+        self.wm_opacity.setValue(float(wm_cfg.get("opacity", 0.85)))
+        self.wm_mx = QSpinBox()
+        self.wm_mx.setRange(0, 500)
+        self.wm_mx.setValue(int(wm_cfg.get("margin_x", 24)))
+        self.wm_my = QSpinBox()
+        self.wm_my.setRange(0, 500)
+        self.wm_my.setValue(int(wm_cfg.get("margin_y", 24)))
+        w_form.addRow("Position", self.wm_pos)
+        w_form.addRow("Width / Scale (%)", self.wm_scale)
+        w_form.addRow("Opacity", self.wm_opacity)
+        w_form.addRow("Horizontal margin (px)", self.wm_mx)
+        w_form.addRow("Vertical margin (px)", self.wm_my)
+        layout.addWidget(w_box)
+
+        # YouTube & Cleanup & General
+        y_box = QGroupBox("YouTube, Cleanup & General")
+        y_form = QFormLayout(y_box)
+        yt_btn = QPushButton("Connect YouTube Account (OAuth)")
+        yt_btn.clicked.connect(self.connect_youtube)
+        self.yt_status = QLabel("Connected" if (self.dashboard.root_dir / "config" / "youtube_token.json").is_file() else "Not connected")
+        y_form.addRow(self.yt_status, yt_btn)
+
+        self.vis_combo = QComboBox()
+        self.vis_combo.addItems(["public", "unlisted", "private"])
+        self.vis_combo.setCurrentText(cfg.get("youtube", {}).get("visibility", "public"))
+        y_form.addRow("Default visibility", self.vis_combo)
+
+        self.auto_recycle = QCheckBox("Move original & edited files to Recycle Bin after verified upload")
+        self.auto_recycle.setChecked(bool(cfg.get("cleanup", {}).get("auto_recycle_after_verified_upload", False)))
+        self.req_confirm = QCheckBox("Require cleanup confirmation")
+        self.req_confirm.setChecked(bool(cfg.get("cleanup", {}).get("require_confirmation", True)))
+        y_form.addRow("", self.auto_recycle)
+        y_form.addRow("", self.req_confirm)
+
+        self.ffmpeg_edit = QLineEdit(cfg.get("ffmpeg", {}).get("ffmpeg_path", ""))
+        y_form.addRow("FFmpeg executable path (blank = PATH)", self.ffmpeg_edit)
+        layout.addWidget(y_box)
+
+        save_btn = QPushButton("Save Settings")
+        save_btn.clicked.connect(self.save_all)
+        layout.addWidget(save_btn)
+        layout.addStretch()
+
+    def connect_youtube(self):
+        yt = YouTubeClient(
+            self.dashboard.root_dir / "config" / "client_secrets.json",
+            self.dashboard.root_dir / "config" / "youtube_token.json",
+        )
+        try:
+            yt.authenticate()
+            self.yt_status.setText("Connected")
+            QMessageBox.information(self, "YouTube Connected", "OAuth authentication succeeded.")
+        except YouTubeUploadError as exc:
+            QMessageBox.critical(self, "OAuth Failed", str(exc))
+
+    def save_all(self):
+        candidate = copy.deepcopy(self.dashboard.cfg)
+        candidate["folders"]["raw"] = self.raw_edit.text().strip()
+        candidate["folders"]["final"] = self.final_edit.text().strip()
+        candidate["folders"]["watermark_image"] = self.wm_edit.text().strip()
+        candidate["watermark"] = {
+            "position": self.wm_pos.currentText(),
+            "scale_percent": self.wm_scale.value(),
+            "opacity": self.wm_opacity.value(),
+            "margin_x": self.wm_mx.value(),
+            "margin_y": self.wm_my.value(),
+        }
+        candidate["youtube"]["visibility"] = self.vis_combo.currentText()
+        candidate["cleanup"]["auto_recycle_after_verified_upload"] = self.auto_recycle.isChecked()
+        candidate["cleanup"]["require_confirmation"] = self.req_confirm.isChecked()
+        candidate.setdefault("ffmpeg", {})["ffmpeg_path"] = self.ffmpeg_edit.text().strip()
+        self.dashboard.persist_config(candidate, "Settings saved.")

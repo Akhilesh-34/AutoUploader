@@ -73,19 +73,14 @@ class TestSettingsPersistence(unittest.TestCase):
                  patch.object(QMessageBox, "information"), \
                  patch.object(QMessageBox, "critical"):
                 w1 = Dashboard()
-                w1.folder_edits["raw"].setText("D:/Test/Raw")
-                w1.save_folder_settings()
-                w1.analysis_model.setText("llava:13b")
-                w1.ollama_timeout.setValue(600)
-                w1.save_ai_settings()
-                self.assertEqual(w1._ollama_client().timeout, 600)
+                w1.settings_tab.raw_edit.setText("D:/Test/Raw")
+                w1.settings_tab.wm_scale.setValue(22.0)
+                w1.settings_tab.save_all()
                 w1.close()
 
                 w2 = Dashboard()
-                self.assertEqual(w2.folder_edits["raw"].text(), "D:/Test/Raw")
-                self.assertEqual(w2.analysis_model.text(), "llava:13b")
-                self.assertEqual(w2.ollama_timeout.value(), 600)
-                self.assertEqual(w2._ollama_client().timeout, 600)
+                self.assertEqual(w2.settings_tab.raw_edit.text(), "D:/Test/Raw")
+                self.assertEqual(w2.settings_tab.wm_scale.value(), 22.0)
                 w2.close()
 
 
