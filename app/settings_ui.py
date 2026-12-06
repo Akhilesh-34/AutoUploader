@@ -5,6 +5,7 @@ from PyQt6.QtCore import Qt, QThread, pyqtSignal
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDialog,
     QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
@@ -21,6 +22,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from core.reset_manager import ResetError, get_running_workers
 from core.youtube_client import YouTubeClient, YouTubeUploadError
 
 
@@ -67,6 +69,58 @@ class OAuthDropZone(QFrame):
         urls = event.mimeData().urls()
         if urls:
             self.file_dropped.emit(urls[0].toLocalFile())
+
+
+class ResetConfirmationDialog(QDialog):
+    """Confirmation dialog requiring exact 'RESET' text before resetting the app."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Confirm Complete Application Reset")
+        self.setMinimumWidth(480)
+        lay = QVBoxLayout(self)
+
+        title = QLabel("Are you sure you want to permanently reset AutoUploader?")
+        title.setStyleSheet("font-weight:700; font-size:14px;")
+        lay.addWidget(title)
+
+        details = QLabel(
+            "• All locally stored application records will be deleted.\n"
+            "• Video scanning and processing history will be cleared.\n"
+            "• Upload history and locally stored scheduling information will be cleared.\n"
+            "• Application settings will return to their default values.\n"
+            "• YouTube will be disconnected and OAuth credentials removed locally.\n"
+            "• Actual videos and other media files on the computer will NOT be deleted.\n"
+            "• Videos already uploaded to YouTube will NOT be deleted."
+        )
+        details.setWordWrap(True)
+        lay.addWidget(details)
+
+        prompt = QLabel("Type RESET below to confirm:")
+        prompt.setStyleSheet("font-weight:600; margin-top:8px;")
+        lay.addWidget(prompt)
+
+        self.confirm_input = QLineEdit()
+        self.confirm_input.setPlaceholderText("RESET")
+        lay.addWidget(self.confirm_input)
+
+        btns = QHBoxLayout()
+        btns.addStretch()
+        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn.clicked.connect(self.reject)
+        self.confirm_btn = QPushButton("Permanently Reset Application")
+        self.confirm_btn.setEnabled(False)
+        self.confirm_btn.setStyleSheet(
+            "background-color: #C92A2A; color: #FFFFFF; font-weight: 700; padding: 6px 12px;"
+        )
+        self.confirm_btn.clicked.connect(self.accept)
+        btns.addWidget(self.cancel_btn)
+        btns.addWidget(self.confirm_btn)
+        lay.addLayout(btns)
+
+        self.confirm_input.textChanged.connect(
+            lambda txt: self.confirm_btn.setEnabled(txt == "RESET")
+        )
 
 
 class SettingsTab(QWidget):
@@ -180,11 +234,14 @@ class SettingsTab(QWidget):
         yt_disc_btn.clicked.connect(self.disconnect_youtube)
         yt_test_btn = QPushButton("Test Connection")
         yt_test_btn.clicked.connect(self.test_youtube_connection)
+        self.yt_refresh_btn = QPushButton("⟳ Refresh Connection")
+        self.yt_refresh_btn.clicked.connect(self.refresh_youtube_connection)
         yt_guide_btn = QPushButton("OAuth Setup Guide")
         yt_guide_btn.clicked.connect(self.show_oauth_guide)
         yt_btn_row.addWidget(yt_btn)
         yt_btn_row.addWidget(yt_disc_btn)
         yt_btn_row.addWidget(yt_test_btn)
+        yt_btn_row.addWidget(self.yt_refresh_btn)
         yt_btn_row.addWidget(yt_guide_btn)
         yt_cfg = cfg.get("youtube", {})
         secrets_path = self.dashboard.root_dir / "storage" / "youtube" / "credentials" / "client_secrets.json"
@@ -241,10 +298,46 @@ class SettingsTab(QWidget):
         save_btn = QPushButton("Save Settings")
         save_btn.clicked.connect(self.save_all)
         layout.addWidget(save_btn)
+
+        layout.addSpacing(24)
+        danger_box = QGroupBox("Danger Zone")
+        danger_box.setStyleSheet("QGroupBox { border: 1px solid #C92A2A; border-radius: 6px; margin-top: 8px; padding-top: 10px; }")
+        danger_lay = QVBoxLayout(danger_box)
+        danger_desc = QLabel(
+            "Restore AutoUploader to its initial state. This will erase local application data, "
+            "settings, history, and connection credentials."
+        )
+        danger_desc.setWordWrap(True)
+        danger_lay.addWidget(danger_desc)
+        self.btn_complete_reset = QPushButton("Complete Reset")
+        self.btn_complete_reset.setStyleSheet(
+            "background-color: #C92A2A; color: #FFFFFF; font-weight: 700; padding: 8px 14px;"
+        )
+        self.btn_complete_reset.clicked.connect(self.on_complete_reset)
+        danger_lay.addWidget(self.btn_complete_reset)
+        layout.addWidget(danger_box)
+
         layout.addStretch()
 
     def _secrets_path(self) -> Path:
         return self.dashboard.root_dir / "storage" / "youtube" / "credentials" / "client_secrets.json"
+
+    def on_complete_reset(self):
+        running = get_running_workers(self.dashboard)
+        if running:
+            QMessageBox.warning(
+                self,
+                "Active Operations Running",
+                "Cannot reset while background operations are running:\n"
+                + ", ".join(running)
+                + "\n\nPlease wait for active operations to finish and try again.",
+            )
+            return
+        dlg = ResetConfirmationDialog(self)
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        if hasattr(self.dashboard, "perform_application_reset"):
+            self.dashboard.perform_application_reset()
 
     def browse_oauth_file(self):
         p, _ = QFileDialog.getOpenFileName(self, "Select client_secrets.json", "", "JSON (*.json)")
@@ -303,6 +396,60 @@ class SettingsTab(QWidget):
         self._yt_worker.finished_signal.connect(self._on_yt_success)
         self._yt_worker.error_signal.connect(self._on_yt_error)
         self._yt_worker.start()
+
+    def refresh_youtube_connection(self):
+        if hasattr(self, "_yt_worker") and self._yt_worker and self._yt_worker.isRunning():
+            return
+        self.yt_refresh_btn.setEnabled(False)
+        self.yt_refresh_btn.setText("Refreshing...")
+        self.yt_status.setText("Refreshing: Checking authentication and channel information.")
+        self._yt_worker = YouTubeAuthWorker(self._secrets_path(), mode="refresh")
+        self._yt_worker.finished_signal.connect(self._on_yt_refresh_success)
+        self._yt_worker.error_signal.connect(self._on_yt_refresh_error)
+        self._yt_worker.start()
+
+    def _on_yt_refresh_success(self, info: dict):
+        self.yt_refresh_btn.setEnabled(True)
+        self.yt_refresh_btn.setText("⟳ Refresh Connection")
+        self.dashboard.cfg.setdefault("youtube", {}).update({
+            "connected": True,
+            "channel_id": info.get("channel_id"),
+            "channel_title": info.get("channel_title"),
+            "last_checked_at": info.get("checked_at"),
+        })
+        from app.dashboard import save_config
+        try:
+            save_config(self.dashboard.cfg)
+        except Exception:
+            pass
+        if hasattr(self.dashboard, "yt_pill"):
+            self.dashboard.yt_pill.setText("YouTube: Connected")
+        self.yt_status.setText(
+            f"Connected: {info.get('channel_title')} ({info.get('channel_id')}) | "
+            f"Last check: {info.get('checked_at')}"
+        )
+
+    def _on_yt_refresh_error(self, err: str):
+        self.yt_refresh_btn.setEnabled(True)
+        self.yt_refresh_btn.setText("⟳ Refresh Connection")
+        low = err.lower()
+        if "not authenticated" in low or "no saved" in low:
+            self.yt_status.setText("Disconnected: No saved OAuth credentials found.")
+        elif "refresh failed" in low or "revoked" in low or "expired" in low or "invalid" in low and "token" in low:
+            self.yt_status.setText(
+                "Authentication expired: Your YouTube session has expired. Please reconnect your Google account."
+            )
+            QMessageBox.warning(
+                self,
+                "YouTube Session Expired",
+                "Your YouTube session has expired. Please reconnect your Google account using Connect YouTube.",
+            )
+        elif "client_secrets" in low or "oauth credentials file not found" in low or "oauth client_secrets" in low:
+            self.yt_status.setText(f"Configuration error: {err}")
+            QMessageBox.warning(self, "YouTube Configuration Error", err)
+        else:
+            self.yt_status.setText(f"Connection error: {err}")
+            QMessageBox.warning(self, "YouTube Connection Error", err)
 
     def _on_yt_success(self, info: dict):
         self.dashboard.cfg.setdefault("youtube", {}).update({

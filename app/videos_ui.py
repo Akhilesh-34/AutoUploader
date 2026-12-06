@@ -32,6 +32,7 @@ from PyQt6.QtWidgets import (
 from core.cleanup_manager import CleanupError, safe_cleanup_job
 from core.media_probe import MediaProbeError, probe_media
 from core.metadata_generator import MetadataGenerationError, MetadataGenerator
+from core.activity_manager import ActivityEvent
 from core.ollama_client import OllamaClient
 from core.video_scanner import scan_raw_folder
 from core.watermark_processor import WatermarkError, apply_watermark, select_watermark_profile
@@ -39,6 +40,7 @@ from core.youtube_client import YouTubeClient, YouTubeUploadError
 
 
 class ScanWorker(QThread):
+    activity_signal = pyqtSignal(object)
     finished_signal = pyqtSignal(dict)
     error_signal = pyqtSignal(str)
 
@@ -52,6 +54,15 @@ class ScanWorker(QThread):
         self.ffprobe_path = ffprobe_path or None
 
     def run(self):
+        self.activity_signal.emit(
+            ActivityEvent(
+                operation="Raw Folder Scan",
+                stage="Scanning",
+                message="Scanning raw folder...",
+                percentage=None,
+                status="RUNNING",
+            )
+        )
         try:
             res = scan_raw_folder(
                 self.db,
@@ -61,12 +72,33 @@ class ScanWorker(QThread):
                 ffmpeg_path=self.ffmpeg_path,
                 ffprobe_path=self.ffprobe_path,
             )
+            self.activity_signal.emit(
+                ActivityEvent(
+                    operation="Raw Folder Scan",
+                    stage="Complete",
+                    message=(
+                        f"Found {res['total_found']} video(s). Added {res['added']} new, "
+                        f"skipped {res['skipped_duplicates']} duplicate(s)."
+                    ),
+                    status="COMPLETED",
+                )
+            )
             self.finished_signal.emit(res)
         except Exception as exc:
+            self.activity_signal.emit(
+                ActivityEvent(
+                    operation="Raw Folder Scan",
+                    stage="Error",
+                    message=f"Scan failed: {exc}",
+                    status="FAILED",
+                    error=str(exc),
+                )
+            )
             self.error_signal.emit(str(exc))
 
 
 class WatermarkWorker(QThread):
+    activity_signal = pyqtSignal(object)
     progress_signal = pyqtSignal(str)
     finished_signal = pyqtSignal(int, int, str)
 
@@ -92,12 +124,41 @@ class WatermarkWorker(QThread):
         ok = 0
         fail = 0
         msgs: List[str] = []
-        for jid in self.job_ids:
+        total = len(self.job_ids)
+        if total > 0:
+            self.activity_signal.emit(
+                ActivityEvent(
+                    operation="Batch Watermark",
+                    stage="Starting",
+                    message=f"Starting watermark batch ({total} video(s))...",
+                    current=0,
+                    total=total,
+                    completed_count=0,
+                    failed_count=0,
+                    percentage=0,
+                    status="RUNNING",
+                )
+            )
+        for idx, jid in enumerate(self.job_ids, start=1):
             job = self.db.get_job(jid)
             if not job:
                 fail += 1
                 continue
             self.progress_signal.emit(f"Watermarking {job['filename']}...")
+            self.activity_signal.emit(
+                ActivityEvent(
+                    operation="Batch Watermark",
+                    stage="Watermarking",
+                    message=f"Watermarking {job['filename']} ({idx}/{total})...",
+                    filename=job["filename"],
+                    current=idx,
+                    total=total,
+                    completed_count=ok,
+                    failed_count=fail,
+                    percentage=round((ok + fail) / total * 100) if total else 0,
+                    status="RUNNING",
+                )
+            )
             try:
                 src_p = Path(job["source_path"])
                 ffprobe_p = ffmpeg_cfg.get("ffprobe_path") or None
@@ -128,10 +189,24 @@ class WatermarkWorker(QThread):
                 self.db.update_watermark_result(jid, job["final_path"] or "", "FAILED", notes=str(exc))
                 fail += 1
                 msgs.append(f"{job['filename']}: {exc}")
+        self.activity_signal.emit(
+            ActivityEvent(
+                operation="Batch Watermark",
+                stage="Complete",
+                message=f"Watermark finished: {ok} succeeded, {fail} failed.",
+                current=total,
+                total=total,
+                completed_count=ok,
+                failed_count=fail,
+                percentage=100,
+                status="COMPLETED" if fail == 0 else "FAILED",
+            )
+        )
         self.finished_signal.emit(ok, fail, "\n".join(msgs))
 
 
 class MetadataWorker(QThread):
+    activity_signal = pyqtSignal(object)
     finished_signal = pyqtSignal(dict)
     error_signal = pyqtSignal(str)
 
@@ -146,6 +221,16 @@ class MetadataWorker(QThread):
         self.section = section
 
     def run(self):
+        self.activity_signal.emit(
+            ActivityEvent(
+                operation="AI Metadata Generation",
+                stage="Generating",
+                message=f"Generating AI metadata ({self.section}) for {self.filename}...",
+                filename=self.filename,
+                percentage=None,
+                status="RUNNING",
+            )
+        )
         try:
             ollama_cfg = self.cfg.get("ollama", {})
             client = OllamaClient(
@@ -162,10 +247,39 @@ class MetadataWorker(QThread):
                 section=self.section,
             )
             res["_section"] = self.section
+            self.activity_signal.emit(
+                ActivityEvent(
+                    operation="AI Metadata Generation",
+                    stage="Complete",
+                    message=f"Generated AI metadata for {self.filename}.",
+                    filename=self.filename,
+                    status="COMPLETED",
+                )
+            )
             self.finished_signal.emit(res)
         except MetadataGenerationError as exc:
+            self.activity_signal.emit(
+                ActivityEvent(
+                    operation="AI Metadata Generation",
+                    stage="Error",
+                    message=f"Metadata generation failed: {exc}",
+                    filename=self.filename,
+                    status="FAILED",
+                    error=str(exc),
+                )
+            )
             self.error_signal.emit(str(exc))
         except Exception as exc:
+            self.activity_signal.emit(
+                ActivityEvent(
+                    operation="AI Metadata Generation",
+                    stage="Error",
+                    message=f"Metadata generation failed: {exc}",
+                    filename=self.filename,
+                    status="FAILED",
+                    error=str(exc),
+                )
+            )
             self.error_signal.emit(str(exc))
 
 
@@ -186,6 +300,7 @@ def validate_upload_target(job: Dict[str, Any]) -> Path:
 
 
 class UploadWorker(QThread):
+    activity_signal = pyqtSignal(object)
     progress_signal = pyqtSignal(str)
     finished_signal = pyqtSignal(bool, str)
 
@@ -207,9 +322,20 @@ class UploadWorker(QThread):
         if not job:
             self.finished_signal.emit(False, "Job not found.")
             return
+        op_name = "YouTube Schedule" if self.publish_at else "YouTube Upload"
         try:
             video_to_upload = validate_upload_target(job)
         except YouTubeUploadError as exc:
+            self.activity_signal.emit(
+                ActivityEvent(
+                    operation=op_name,
+                    stage="Validation",
+                    message=str(exc),
+                    filename=job["filename"],
+                    status="FAILED",
+                    error=str(exc),
+                )
+            )
             self.finished_signal.emit(False, str(exc))
             return
         yt = YouTubeClient(
@@ -217,8 +343,32 @@ class UploadWorker(QThread):
         )
         try:
             self.progress_signal.emit(f"Uploading {video_to_upload.name}...")
+            self.activity_signal.emit(
+                ActivityEvent(
+                    operation=op_name,
+                    stage="Uploading",
+                    message=f"Uploading {video_to_upload.name}...",
+                    filename=video_to_upload.name,
+                    percentage=0,
+                    status="RUNNING",
+                )
+            )
             tags_list = [t.strip() for t in (job["tags"] or "").split(",") if t.strip()]
             yt_cfg = self.cfg.get("youtube", {})
+
+            def _on_upload_progress(pct: int):
+                self.progress_signal.emit(f"Uploading {video_to_upload.name}: {pct}%")
+                self.activity_signal.emit(
+                    ActivityEvent(
+                        operation=op_name,
+                        stage="Uploading",
+                        message=f"Uploading {video_to_upload.name}: {pct}%",
+                        filename=video_to_upload.name,
+                        percentage=pct,
+                        status="RUNNING",
+                    )
+                )
+
             res = yt.upload_video(
                 video_path=video_to_upload,
                 title=job["title"] or video_to_upload.stem,
@@ -230,7 +380,7 @@ class UploadWorker(QThread):
                 made_for_kids=bool(yt_cfg.get("made_for_kids", False)),
                 notify_subscribers=bool(yt_cfg.get("notify_subscribers", True)),
                 publish_at=self.publish_at,
-                progress_cb=lambda pct: self.progress_signal.emit(f"Uploading {video_to_upload.name}: {pct}%"),
+                progress_cb=_on_upload_progress,
             )
             status_str = "SCHEDULED" if self.publish_at else "UPLOADED"
             self.db.record_upload_result(
@@ -243,12 +393,32 @@ class UploadWorker(QThread):
             )
         except (YouTubeUploadError, Exception) as exc:
             self.db.record_upload_result(self.job_id, upload_status="FAILED", verified=False)
+            self.activity_signal.emit(
+                ActivityEvent(
+                    operation=op_name,
+                    stage="Upload Error",
+                    message=f"Upload failed: {exc}",
+                    filename=video_to_upload.name,
+                    status="FAILED",
+                    error=str(exc),
+                )
+            )
             self.finished_signal.emit(False, str(exc))
             return
 
         # Separate cleanup phase: never overwrite a verified upload as FAILED
         cleanup_cfg = self.cfg.get("cleanup", {})
         auto_enabled = bool(cleanup_cfg.get("auto_recycle_after_verified_upload", True))
+        self.activity_signal.emit(
+            ActivityEvent(
+                operation="Automatic Cleanup",
+                stage="Cleaning up",
+                message=f"Running post-upload cleanup for {video_to_upload.name}...",
+                filename=video_to_upload.name,
+                percentage=None,
+                status="RUNNING",
+            )
+        )
         try:
             raw_root = self._abs(self.cfg["folders"]["raw"])
             final_root = self._abs(self.cfg["folders"]["final"])
@@ -260,8 +430,29 @@ class UploadWorker(QThread):
                 enabled=auto_enabled,
                 confirmation_granted=self.confirm_cleanup,
             )
+            self.activity_signal.emit(
+                ActivityEvent(
+                    operation=op_name,
+                    stage="Complete",
+                    message=f"{status_str}: {res['url']} (Cleanup: {c_res['cleanup_status']})",
+                    filename=video_to_upload.name,
+                    percentage=100,
+                    status="COMPLETED",
+                )
+            )
             self.finished_signal.emit(True, f"{status_str}: {res['url']} (Cleanup: {c_res['cleanup_status']})")
         except (CleanupError, ValueError, Exception) as exc:
+            self.activity_signal.emit(
+                ActivityEvent(
+                    operation=op_name,
+                    stage="Cleanup Warning",
+                    message=f"{status_str}: {res['url']} (Cleanup failed: {exc})",
+                    filename=video_to_upload.name,
+                    percentage=100,
+                    status="COMPLETED",
+                    error=str(exc),
+                )
+            )
             self.finished_signal.emit(
                 True,
                 f"{status_str}: {res['url']}\n\nWarning: Video uploaded successfully, but local cleanup failed: {exc}",
@@ -380,7 +571,9 @@ class VideosTab(QWidget):
         meta_btn_row.addStretch()
 
         self.title_suggestions = QComboBox()
-        self.title_suggestions.currentTextChanged.connect(lambda txt: self.title_edit.setText(txt) if txt else None)
+        self.title_suggestions.currentTextChanged.connect(
+            lambda txt: self.title_edit.setText(txt[2:] if txt.startswith("★ ") else txt) if txt else None
+        )
         self.title_edit = QLineEdit()
         self.title_count_lbl = QLabel("0/100")
         self.title_edit.textChanged.connect(lambda t: self.title_count_lbl.setText(f"{len(t)}/100"))
@@ -584,6 +777,8 @@ class VideosTab(QWidget):
             frame_path=thumb,
             section=section,
         )
+        if hasattr(self.dashboard, "on_activity"):
+            self._meta_worker.activity_signal.connect(self.dashboard.on_activity)
         self._meta_worker.finished_signal.connect(self._on_meta_done)
         self._meta_worker.error_signal.connect(self._on_meta_err)
         self._meta_worker.start()
@@ -593,8 +788,13 @@ class VideosTab(QWidget):
         sec = res.get("_section", "full")
         if sec in {"full", "titles"}:
             self.title_suggestions.clear()
-            self.title_suggestions.addItems([str(t) for t in (res.get("title_options") or [])])
-            self.title_edit.setText(str(res.get("recommended_title") or ""))
+            rec = str(res.get("recommended_title") or "").strip()
+            opts = [str(t).strip() for t in (res.get("title_options") or []) if str(t).strip()]
+            display_opts = [f"★ {t}" if t == rec else t for t in opts]
+            self.title_suggestions.addItems(display_opts)
+            if rec in opts:
+                self.title_suggestions.setCurrentIndex(opts.index(rec))
+            self.title_edit.setText(rec)
         if sec in {"full", "description"}:
             self.desc_edit.setPlainText(str(res.get("description") or ""))
             self.tags_edit.setText(" ".join(str(h) for h in (res.get("hashtags") or [])))
@@ -668,6 +868,8 @@ class VideosTab(QWidget):
         self._wm_worker = WatermarkWorker(
             self.dashboard.db, self.dashboard.cfg, self.dashboard.root_dir, ids, overwrite=overwrite
         )
+        if hasattr(self.dashboard, "on_activity"):
+            self._wm_worker.activity_signal.connect(self.dashboard.on_activity)
         self._wm_worker.progress_signal.connect(self.dashboard.set_progress_text)
         self._wm_worker.finished_signal.connect(self._on_wm_done)
         self._wm_worker.start()
@@ -729,6 +931,8 @@ class VideosTab(QWidget):
         self._upload_worker = UploadWorker(
             self.dashboard.db, self.dashboard.cfg, self.dashboard.root_dir, jid, publish_at, confirm_cleanup
         )
+        if hasattr(self.dashboard, "on_activity"):
+            self._upload_worker.activity_signal.connect(self.dashboard.on_activity)
         self._upload_worker.progress_signal.connect(self.dashboard.set_progress_text)
         self._upload_worker.finished_signal.connect(self._on_upload_done)
         self._upload_worker.start()

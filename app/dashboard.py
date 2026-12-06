@@ -27,10 +27,13 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config.json"
 sys.path.insert(0, str(ROOT))
 
+from app.activity_ui import LiveActivityPanel
 from app.settings_ui import SettingsTab
 from app.upload_history_ui import UploadHistoryTab
 from app.videos_ui import ScanWorker, VideosTab
 from app.watermark_editor_ui import WatermarkEditorTab
+from core.activity_manager import ActivityEvent, ActivityManager
+from core.reset_manager import ResetError, perform_complete_reset
 from core.version import APP_NAME, APP_VERSION
 from database.db import JobDatabase
 
@@ -250,6 +253,9 @@ class Dashboard(QMainWindow):
 
         outer.addWidget(self.pages, 1)
 
+        self.activity_manager = ActivityManager()
+        self.activity_panel = LiveActivityPanel()
+
         self._dashboard_tab()
         self.videos_tab = VideosTab(self)
         self.watermark_editor_tab = WatermarkEditorTab(self)
@@ -313,6 +319,7 @@ class Dashboard(QMainWindow):
         for c in (self.new_card, self.processed_card, self.uploaded_card, self.scheduled_card, self.failed_card):
             cards.addWidget(c)
         l.addLayout(cards)
+        l.addWidget(self.activity_panel)
 
         info_panel, info_l = self.panel("Recent Activity")
         self.recent_table = QTableWidget(0, 4)
@@ -327,6 +334,12 @@ class Dashboard(QMainWindow):
     def set_progress_text(self, text: str):
         self.progress_label.setText(text)
 
+    def on_activity(self, event: ActivityEvent):
+        recorded = self.activity_manager.record(event)
+        self.activity_panel.apply_event(recorded, self.activity_manager)
+        if recorded.message:
+            self.set_progress_text(recorded.message)
+
     def persist_config(self, candidate_cfg: dict, success_message: str) -> bool:
         try:
             save_config(candidate_cfg)
@@ -336,6 +349,47 @@ class Dashboard(QMainWindow):
         except Exception as exc:
             QMessageBox.critical(self, "Save failed", f"Could not save settings:\n{exc}")
             return False
+
+    def perform_application_reset(self) -> bool:
+        try:
+            res = perform_complete_reset(
+                root_dir=self.root_dir,
+                db_path=self.db.db_path,
+                config_path=CONFIG_PATH,
+                default_config=DEFAULT_CONFIG,
+                dashboard=self,
+                save_config_fn=save_config,
+            )
+        except ResetError as exc:
+            QMessageBox.critical(self, "Reset Failed", str(exc))
+            return False
+
+        self.cfg = load_config()
+        self.db = JobDatabase(self.db.db_path)
+        self.activity_manager = ActivityManager()
+        self.activity_panel.apply_event(
+            ActivityEvent(
+                operation="Idle",
+                stage="Reset",
+                message="Application reset complete.",
+                status="IDLE",
+            ),
+            self.activity_manager,
+        )
+        self.yt_pill.setText("YouTube: Not Connected")
+        if hasattr(self.settings_tab, "_refresh_oauth_status"):
+            self.settings_tab._refresh_oauth_status()
+        self.refresh_jobs()
+        self.switch_page(0)
+        self.set_progress_text("Application reset complete. Connect YouTube to begin.")
+        QMessageBox.information(
+            self,
+            "Reset Complete",
+            "AutoUploader has been reset to its initial state.\n\n"
+            "YouTube has been disconnected and must be connected again before uploading.\n\n"
+            f"Backup saved at:\n{res['backup_dir']}",
+        )
+        return True
 
     def scan_folder(self):
         if self._scan_worker and self._scan_worker.isRunning():
@@ -354,6 +408,7 @@ class Dashboard(QMainWindow):
             ffmpeg_cfg.get("ffmpeg_path", ""),
             ffmpeg_cfg.get("ffprobe_path", ""),
         )
+        self._scan_worker.activity_signal.connect(self.on_activity)
         self._scan_worker.finished_signal.connect(self._on_scan_done)
         self._scan_worker.error_signal.connect(self._on_scan_err)
         self._scan_worker.start()

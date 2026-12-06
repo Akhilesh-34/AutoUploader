@@ -58,6 +58,43 @@ def validate_metadata_payload(data: Any) -> Dict[str, Any]:
     qa = data.get("quality_assessment")
     if not isinstance(qa, dict) or "score" not in qa:
         raise MetadataGenerationError("'quality_assessment' must be an object with a 'score' field.")
+
+    # Normalize titles (<= 100 chars, deduplicated)
+    seen_titles = set()
+    clean_titles: List[str] = []
+    for t in data["title_options"]:
+        s = str(t).strip()[:100]
+        if s and s not in seen_titles:
+            seen_titles.add(s)
+            clean_titles.append(s)
+    if not clean_titles:
+        raise MetadataGenerationError("'title_options' must contain at least one non-empty title.")
+    data["title_options"] = clean_titles
+    data["recommended_title"] = str(data["recommended_title"]).strip()[:100]
+
+    # Normalize hashtags (#prefix, deduplicated)
+    seen_ht = set()
+    clean_ht: List[str] = []
+    for h in data["hashtags"]:
+        s = str(h).strip().replace(" ", "")
+        if not s:
+            continue
+        if not s.startswith("#"):
+            s = f"#{s}"
+        if s.lower() not in seen_ht:
+            seen_ht.add(s.lower())
+            clean_ht.append(s)
+    data["hashtags"] = clean_ht
+
+    # Normalize YouTube tags (distinct from hashtags, no '#' prefix, deduplicated)
+    seen_tags = set()
+    clean_tags: List[str] = []
+    for tg in data["tags"]:
+        s = str(tg).strip().lstrip("#")
+        if s and s.lower() not in seen_tags:
+            seen_tags.add(s.lower())
+            clean_tags.append(s)
+    data["tags"] = clean_tags
     return data
 
 
@@ -84,10 +121,13 @@ class MetadataGenerator:
         num_ctx = int(ollama_cfg.get("num_ctx", 8192))
 
         prompt = (
-            "You are a professional YouTube Shorts SEO strategist.\n"
-            "Generate accurate, non-clickbait, human-readable YouTube metadata based ONLY on the provided facts.\n"
-            "Never invent events, locations, people, or claims. Avoid keyword stuffing and ALL CAPS.\n"
-            "Do not promise viral views or guaranteed rankings.\n\n"
+            "You are a professional YouTube Shorts creator and SEO strategist.\n"
+            "First, carefully identify from the visual frame and provided context: main subject, main activity, "
+            "important objects, category, visual details, whether a transformation/process is shown, final result, "
+            "primary search keyword, and secondary search keywords.\n"
+            "Generate engaging, natural, human-readable YouTube Shorts metadata based ONLY on what is actually shown.\n"
+            "Never invent objects, events, or claims. Avoid ALL CAPS, generic filler ('Amazing Video', 'Watch This'), "
+            "keyword stuffing, or fake trending claims.\n\n"
             f"Focus section: {section}\n"
             f"Filename: {filename}\n"
             f"Duration: {duration}s\n"
@@ -96,16 +136,22 @@ class MetadataGenerator:
             "Return valid JSON only with these exact keys:\n"
             f"{REQUIRED_METADATA_KEYS}\n\n"
             "Requirements:\n"
-            "- title_options: 5 distinct titles (<100 chars each): "
-            "[Search-focused, Curiosity-driven, Editorial, Descriptive, Best overall]\n"
-            "- recommended_title: best overall title (<100 chars)\n"
-            "- description: Opening (1-2 sentences) + Search relevance + Context + 3-5 Hashtags at the end\n"
-            "- primary_keyword: 1 main search phrase\n"
+            "- title_options: 5 genuinely different titles (45-75 chars preferred, max 100 chars each), "
+            "each with 1-2 relevant emojis and optionally 1-3 natural hashtags, covering these styles as appropriate:\n"
+            "  1) Curiosity-driven (e.g. 'You Won't Believe What's Inside This Shipping Container! 📦💀 #shorts')\n"
+            "  2) Transformation (e.g. 'Watch this wood carving transformation! 🪵🐉 #satisfying #shorts')\n"
+            "  3) Satisfying (e.g. 'Satisfying Tiger Wood Carving 🐅 #oddlysatisfying #woodcarving')\n"
+            "  4) Question-based (e.g. 'Is this the perfect wood carving? 🤔 #woodworking #art #creative')\n"
+            "  5) Descriptive & SEO-focused (e.g. 'Realistic Eagle Wood Carving Transformation 🦅 #woodcarving #art')\n"
+            "- recommended_title: best overall title from title_options based on relevance, clarity, curiosity, and search intent (<100 chars)\n"
+            "- description: 2-4 natural, concise sentences (Sentence 1: what is happening + primary keyword; "
+            "Sentence 2: interesting detail/process/result; Sentence 3 optional: natural engagement question) + 3-5 niche hashtags at the end\n"
+            "- primary_keyword: 1 main searchable keyword phrase\n"
             "- secondary_keywords: 5-10 relevant supporting keywords\n"
             "- related_search_phrases: array of related queries\n"
             "- long_tail_terms: array of specific long-tail search terms\n"
-            "- hashtags: 3-5 relevant hashtags\n"
-            "- tags: concise YouTube search tags\n"
+            "- hashtags: 3-5 content-specific hashtags (main subject, niche/activity, style, optional #shorts)\n"
+            "- tags: 10-15 distinct YouTube search tags (without '#' prefix: subject, activity, niche, search variations, long-tail)\n"
             "- suggested_category: YouTube category ID string (e.g. '22')\n"
             "- suggested_language: ISO language code (e.g. 'en')\n"
             "- pinned_comment: optional engaging pinned comment\n"

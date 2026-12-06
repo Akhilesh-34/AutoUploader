@@ -1,11 +1,19 @@
 .venv/
 __pycache__/
 *.pyc
+*.pyo
+build/
+dist/
 database/*.sqlite3
+database/*.sqlite3-wal
+database/*.sqlite3-shm
 logs/*
 storage/processing/*
 storage/published/*
 storage/failed/*
+storage/thumbnails/*
+storage/temp/*
+storage/reset_backups/
 
 storage/youtube/credentials/
 config/client_secrets.json

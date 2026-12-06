@@ -2,15 +2,9 @@
   "folders": {
     "raw": "D:/Test/Raw",
     "final": "D:/Z_ AA/Z_Edits/After Action/Final",
-    "watermark_image": "D:/Z_ AA/Z_Edits/After Action/Image/ChatGPT Image Aug 7, 2026, 02_24_44 PM.png",
+    "watermark_image": "D:/Z_ AA/Z_Edits/Images/AfterAction.png",
     "thumbnails": "storage/thumbnails",
-    "recursive_scan": false,
-    "music": "storage/music",
-    "assets": "storage/assets",
-    "processing": "storage/processing",
-    "published": "storage/published",
-    "failed": "storage/failed",
-    "render_tests": "storage/render_tests"
+    "recursive_scan": false
   },
   "watermark": {
     "position": "bottom-right",
@@ -22,7 +16,7 @@
   "watermark_portrait": {
     "position": "bottom-right",
     "scale_percent": 25.0,
-    "opacity": 0.85,
+    "opacity": 1.0,
     "margin_x_percent": 4.0,
     "margin_y_percent": 2.0
   },
@@ -32,53 +26,39 @@
   },
   "ollama": {
     "base_url": "http://localhost:11434",
-    "analysis_model": "llava:13b",
+    "analysis_model": "qwen2.5vl:7b",
     "metadata_model": "qwen3.5:4b",
     "decision_model": "qwen3.5:4b",
-    "request_timeout_seconds": 600,
+    "request_timeout_seconds": 180,
     "num_ctx": 8192
   },
   "video": {
     "target_aspect_ratio": "9:16",
-    "max_duration_seconds": 180,
-    "watermark_filename": "watermark.png",
-    "watermark_position": "bottom-right",
-    "watermark_opacity": 0.85
+    "max_duration_seconds": 180
   },
   "music": {
     "auto_select": true,
-    "default_music_volume": 0.18,
-    "avoid_reusing_track_until_exhausted": true
+    "default_music_volume": 0.18
   },
   "youtube": {
     "visibility": "unlisted",
     "category": "22",
     "made_for_kids": false,
-    "notify_subscribers": true,
     "connected": true,
     "channel_id": "UCM4Zw4LmboiHh3w2vCBVADg",
     "channel_title": "After Action",
-    "last_checked_at": "2026-12-04T08:45:58.958859+00:00"
+    "last_checked_at": "2026-12-06T06:17:49.692308+00:00",
+    "notify_subscribers": true
   },
   "cleanup": {
-    "auto_recycle_after_verified_upload": true,
+    "auto_recycle_after_verified_upload": false,
     "require_confirmation": true,
     "use_recycle_bin_when_supported": true,
-    "keep_upload_manifest": true,
-    "delete_raw_after_verified_upload": true,
-    "delete_final_after_verified_upload": true
-  },
-  "analysis": {
-    "frame_interval_seconds": 5,
-    "max_frames": 20,
-    "max_frame_dimension": 768,
-    "max_frames_per_request": 3,
-    "batch_size": 3,
-    "auto_analyze_on_scan": false
+    "keep_upload_manifest": true
   },
   "window": {
     "width": 1920,
-    "height": 1080,
+    "height": 1061,
     "maximized": false
   }
 }

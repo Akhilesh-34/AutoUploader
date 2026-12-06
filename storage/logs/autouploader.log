@@ -1,0 +1,662 @@
+2026-12-03 14:42:41 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-03 14:42:41 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-03 14:42:42 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-03 14:42:42 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 14:42:42 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 14:42:42 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 14:42:42 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 14:42:42 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-03 14:42:42 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 14:44:02 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 14:44:04 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 14:44:13 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 14:46:57 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 14:47:24 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 14:47:38 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 14:47:40 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 14:47:55 [INFO] autouploader.frames: Extracted 3 frame(s) from Hand_carving_wooden_elephant_scu…_202608211035.mp4
+2026-12-03 14:47:55 [INFO] autouploader.ollama: Sending 3 image(s) to Ollama model 'mistral' (prompt 1372 chars)
+2026-12-03 14:48:03 [ERROR] autouploader.analyzer: Analysis failed for job 5: Ollama HTTP 400 on /api/chat: {"error":"Multimodal data provided, but model does not support multimodal requests."}
+2026-12-03 14:50:42 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-03 14:50:42 [ERROR] autouploader.analyzer: Analysis failed for job 1: Model 'llava' does not support vision/image input (does not support multimodal). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-03 14:50:42 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-03 14:50:42 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-03 14:50:42 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 14:50:42 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 14:50:42 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 14:50:42 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 14:50:42 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-03 14:50:42 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 15:05:31 [ERROR] autouploader.analyzer: Analysis failed for job 5: Model 'mistral' does not support vision/image input (Ollama HTTP 400 on /api/chat: {"error":"Multimodal data provided, but model does not support multimodal requests."}). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-03 15:06:19 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 15:07:54 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 15:07:57 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 15:07:59 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 15:08:02 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 15:08:07 [INFO] autouploader.frames: Extracted 3 frame(s) from Hand_carving_wooden_elephant_scu…_202608211035.mp4
+2026-12-03 15:08:07 [INFO] autouploader.ollama: Sending 3 image(s) to Ollama model 'qwen2.5vl:7b' (prompt 1372 chars)
+2026-12-03 15:10:09 [ERROR] autouploader.analyzer: Analysis failed for job 5: Ollama request timed out after 120s on /api/chat
+2026-12-03 15:10:21 [INFO] autouploader.frames: Extracted 3 frame(s) from Hand_carving_wooden_elephant_scu…_202608211035.mp4
+2026-12-03 15:10:21 [INFO] autouploader.ollama: Sending 3 image(s) to Ollama model 'qwen2.5vl:7b' (prompt 1372 chars)
+2026-12-03 15:12:15 [INFO] autouploader.frames: Extracted 3 frame(s) from Hand_carving_wooden_elephant_scu…_202608211035.mp4
+2026-12-03 15:12:15 [INFO] autouploader.ollama: Sending 3 image(s) to Ollama model 'qwen2.5vl:7b' (prompt 1372 chars)
+2026-12-03 15:21:39 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-03 15:21:39 [ERROR] autouploader.analyzer: Analysis failed for job 1: Model 'llava' does not support vision/image input (does not support multimodal). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-03 15:21:39 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-03 15:21:39 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-03 15:21:39 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 15:21:39 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 15:21:39 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 15:21:39 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 15:21:39 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-03 15:21:39 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 15:25:43 [INFO] autouploader.frames: Extracted 3 frame(s) from Hand-carving_wooden_dragon_sculp…_202608211035.mp4
+2026-12-03 15:25:43 [INFO] autouploader.ollama: Sending 3 image(s) to Ollama model 'qwen2.5vl:7b' (prompt 1372 chars)
+2026-12-03 15:30:26 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-03 15:30:26 [ERROR] autouploader.analyzer: Analysis failed for job 1: Model 'llava' does not support vision/image input (does not support multimodal). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-03 15:30:26 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-03 15:30:27 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-03 15:30:27 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 15:30:27 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 15:30:27 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 15:30:27 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 15:30:27 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-03 15:30:27 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 15:30:27 [ERROR] autouploader.planner: Editing plan failed for job 1: connection refused
+2026-12-03 15:45:01 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 3725 chars)
+2026-12-03 15:48:03 [ERROR] autouploader.planner: Editing plan failed for job 5: Ollama request timed out after 180s on /api/chat
+2026-12-03 15:50:15 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 3725 chars)
+2026-12-03 15:53:18 [ERROR] autouploader.planner: Editing plan failed for job 5: Ollama request timed out after 180s on /api/chat
+2026-12-03 15:56:10 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 3725 chars)
+2026-12-03 15:59:12 [ERROR] autouploader.planner: Editing plan failed for job 5: Ollama request timed out after 180s on /api/chat
+2026-12-03 16:01:50 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-03 16:01:50 [ERROR] autouploader.analyzer: Analysis failed for job 1: Model 'llava' does not support vision/image input (does not support multimodal). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-03 16:01:50 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-03 16:01:50 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-03 16:01:51 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 16:01:51 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 16:01:51 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 16:01:51 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 16:01:51 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-03 16:01:51 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 16:01:51 [ERROR] autouploader.planner: Editing plan failed for job 1: connection refused
+2026-12-03 16:03:01 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 3725 chars)
+2026-12-03 16:06:03 [ERROR] autouploader.planner: Editing plan failed for job 5: Ollama request timed out after 180s on /api/chat
+2026-12-03 16:06:53 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 16:06:59 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 16:07:11 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 3986 chars)
+2026-12-03 16:08:22 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 3725 chars)
+2026-12-03 16:11:24 [ERROR] autouploader.planner: Editing plan failed for job 5: Ollama request timed out after 180s on /api/chat
+2026-12-03 16:17:05 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-03 16:17:05 [ERROR] autouploader.analyzer: Analysis failed for job 1: Model 'llava' does not support vision/image input (does not support multimodal). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-03 16:17:05 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-03 16:17:05 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-03 16:17:05 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 16:17:05 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 16:17:05 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 16:17:05 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 16:17:05 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-03 16:17:05 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 16:17:05 [ERROR] autouploader.planner: Editing plan failed for job 1: connection refused
+2026-12-03 16:17:32 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 16:17:37 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 16:17:50 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 3725 chars)
+2026-12-03 16:21:30 [ERROR] autouploader.planner: Editing plan failed for job 5: Ollama returned an empty response.
+2026-12-03 16:41:21 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-03 16:41:21 [ERROR] autouploader.analyzer: Analysis failed for job 1: Model 'llava' does not support vision/image input (does not support multimodal). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-03 16:41:21 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-03 16:41:21 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-03 16:41:21 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 16:41:21 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 16:41:21 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 16:41:21 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 16:41:21 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-03 16:41:21 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 16:41:21 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 5 chars, think=False)
+2026-12-03 16:41:21 [INFO] autouploader.ollama: Ollama response: done_reason=length, thinking_len=23, prompt_tokens=100, eval_tokens=50
+2026-12-03 16:41:21 [ERROR] autouploader.planner: Editing plan failed for job 1: connection refused
+2026-12-03 16:42:01 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 3725 chars, think=False)
+2026-12-03 16:42:51 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=893, eval_tokens=674
+2026-12-03 16:42:51 [ERROR] autouploader.planner: Editing plan failed for job 5: Invalid risk_level 'None' in action 0.
+2026-12-03 16:43:35 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 3986 chars, think=False)
+2026-12-03 16:44:14 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=937, eval_tokens=540
+2026-12-03 16:51:23 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-03 16:51:23 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-03 16:51:23 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-03 16:51:23 [ERROR] autouploader.analyzer: Analysis failed for job 1: Model 'llava' does not support vision/image input (does not support multimodal). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-03 16:51:23 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-03 16:51:23 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-03 16:51:24 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 16:51:24 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 16:51:24 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 16:51:24 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 16:51:24 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-03 16:51:24 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 16:51:24 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 5 chars, think=False)
+2026-12-03 16:51:24 [INFO] autouploader.ollama: Ollama response: done_reason=length, thinking_len=23, prompt_tokens=100, eval_tokens=50
+2026-12-03 16:51:24 [ERROR] autouploader.planner: Editing plan failed for job 1: connection refused
+2026-12-03 16:51:24 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_970407ac.mp4
+2026-12-03 16:52:29 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 16:52:34 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 16:52:40 [INFO] autouploader.frames: Extracted 3 frame(s) from Carving_wooden_whale_sculpture_202608211035.mp4
+2026-12-03 16:52:40 [INFO] autouploader.ollama: Sending 3 image(s) to Ollama model 'qwen2.5vl:7b' (prompt 1372 chars, think=None)
+2026-12-03 16:55:12 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=3554, eval_tokens=409
+2026-12-03 16:55:39 [INFO] autouploader.frames: Extracted 6 frame(s) from VID_20260327_181937934.mp4
+2026-12-03 16:55:39 [INFO] autouploader.ollama: Sending 6 image(s) to Ollama model 'qwen2.5vl:7b' (prompt 1400 chars, think=None)
+2026-12-03 16:55:41 [ERROR] autouploader.analyzer: Analysis failed for job 15: Ollama HTTP 400 on /api/chat: {"error":"request (6813 tokens) exceeds the available context size (4096 tokens), try increasing it"}
+2026-12-03 16:56:23 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 3373 chars, think=False)
+2026-12-03 16:57:09 [INFO] autouploader.frames: Extracted 6 frame(s) from VID_20260327_181937934.mp4
+2026-12-03 16:57:09 [INFO] autouploader.ollama: Sending 6 image(s) to Ollama model 'qwen2.5vl:7b' (prompt 1400 chars, think=None)
+2026-12-03 16:57:10 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=840, eval_tokens=578
+2026-12-03 16:57:10 [ERROR] autouploader.planner: Editing plan failed for job 3: Invalid JSON from decision model: Expecting ',' delimiter: line 32 column 27 (char 2103)
+2026-12-03 16:57:19 [ERROR] autouploader.analyzer: Analysis failed for job 15: Ollama HTTP 400 on /api/chat: {"error":"request (6813 tokens) exceeds the available context size (4096 tokens), try increasing it"}
+2026-12-03 17:00:26 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-03 17:00:26 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-03 17:00:26 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-03 17:00:26 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-03 17:00:26 [ERROR] autouploader.analyzer: Analysis failed for job 1: Model 'llava' does not support vision/image input (does not support multimodal). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-03 17:00:26 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-03 17:00:26 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-03 17:00:26 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-03 17:00:26 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-03 17:00:27 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:00:27 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:00:27 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:00:27 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 17:00:27 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-03 17:00:27 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 17:00:27 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 5 chars, think=False, format=None, options=None)
+2026-12-03 17:00:27 [INFO] autouploader.ollama: Ollama response: done_reason=length, thinking_len=23, prompt_tokens=100, eval_tokens=50
+2026-12-03 17:00:27 [ERROR] autouploader.planner: Editing plan failed for job 1: connection refused
+2026-12-03 17:00:27 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-03 17:00:27 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-03 17:00:27 [ERROR] autouploader.planner: Editing plan failed for job 1: Editing plan invalid after repair attempt: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+2026-12-03 17:00:27 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_17261c70.mp4
+2026-12-03 17:03:04 [WARNING] autouploader.ollama: Failed /api/show for llava:13b: Ollama HTTP 404 on /api/show: {"error":"model 'llava:13b' not found"}
+2026-12-03 17:03:06 [ERROR] autouploader.analyzer: Analysis failed for job 15: Model 'llava:13b' does not support vision/image input (Ollama HTTP 404 on /api/chat: {"error":"model 'llava:13b' not found"}). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-03 17:03:09 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:03:13 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:03:18 [INFO] autouploader.frames: Extracted 6 frame(s) from VID_20260327_181937934.mp4
+2026-12-03 17:03:18 [INFO] autouploader.analyzer: Job 15: sending 3/6 frame(s) (max_dim=768, num_ctx=8192) to 'qwen2.5vl:7b'
+2026-12-03 17:03:18 [INFO] autouploader.ollama: Sending 3 image(s) to Ollama model 'qwen2.5vl:7b' (prompt 1377 chars, think=None, format=None, options={'num_ctx': 8192})
+2026-12-03 17:06:20 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=3430, eval_tokens=659
+2026-12-03 17:07:52 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 3373 chars, think=False, format=json, options={'num_ctx': 8192})
+2026-12-03 17:08:29 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=840, eval_tokens=418
+2026-12-03 17:08:36 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 4329 chars, think=False, format=json, options={'num_ctx': 8192})
+2026-12-03 17:09:33 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=1080, eval_tokens=781
+2026-12-03 17:09:37 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 3725 chars, think=False, format=json, options={'num_ctx': 8192})
+2026-12-03 17:10:16 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=893, eval_tokens=537
+2026-12-03 17:14:56 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-03 17:14:56 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-03 17:14:56 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-03 17:14:56 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-03 17:14:56 [ERROR] autouploader.analyzer: Analysis failed for job 1: Model 'llava' does not support vision/image input (does not support multimodal). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-03 17:14:56 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-03 17:14:56 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-03 17:14:56 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-03 17:14:57 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-03 17:14:57 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:14:57 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:14:57 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:14:57 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 17:14:57 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-03 17:14:57 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 17:14:57 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 5 chars, think=False, format=None, options=None)
+2026-12-03 17:14:57 [INFO] autouploader.ollama: Ollama response: done_reason=length, thinking_len=23, prompt_tokens=100, eval_tokens=50
+2026-12-03 17:14:57 [ERROR] autouploader.planner: Editing plan failed for job 1: connection refused
+2026-12-03 17:14:57 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-03 17:14:57 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-03 17:14:57 [ERROR] autouploader.planner: Editing plan failed for job 1: Editing plan invalid after repair attempt: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+2026-12-03 17:14:58 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_21a62011.mp4
+2026-12-03 17:21:39 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-03 17:21:39 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-03 17:21:39 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-03 17:21:39 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-03 17:21:39 [ERROR] autouploader.analyzer: Analysis failed for job 1: Model 'llava' does not support vision/image input (does not support multimodal). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-03 17:21:39 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-03 17:21:39 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-03 17:21:39 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-03 17:21:39 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-03 17:21:40 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:21:40 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:21:40 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:21:40 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 17:21:40 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-03 17:21:40 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 17:21:40 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 5 chars, think=False, format=None, options=None)
+2026-12-03 17:21:40 [INFO] autouploader.ollama: Ollama response: done_reason=length, thinking_len=23, prompt_tokens=100, eval_tokens=50
+2026-12-03 17:21:40 [ERROR] autouploader.planner: Editing plan failed for job 1: connection refused
+2026-12-03 17:21:40 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-03 17:21:40 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-03 17:21:40 [ERROR] autouploader.planner: Editing plan failed for job 1: Editing plan invalid after repair attempt: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+2026-12-03 17:21:40 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_932661c4.mp4
+2026-12-03 17:49:00 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-03 17:49:00 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-03 17:49:00 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-03 17:49:00 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-03 17:49:00 [ERROR] autouploader.analyzer: Analysis failed for job 1: Model 'llava' does not support vision/image input (does not support multimodal). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-03 17:49:00 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-03 17:49:00 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-03 17:49:00 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-03 17:49:01 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-03 17:49:01 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:49:01 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:49:01 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:49:01 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 17:49:01 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-03 17:49:01 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 17:49:01 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 5 chars, think=False, format=None, options=None)
+2026-12-03 17:49:01 [INFO] autouploader.ollama: Ollama response: done_reason=length, thinking_len=23, prompt_tokens=100, eval_tokens=50
+2026-12-03 17:49:01 [ERROR] autouploader.planner: Editing plan failed for job 1: connection refused
+2026-12-03 17:49:01 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-03 17:49:01 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-03 17:49:01 [ERROR] autouploader.planner: Editing plan failed for job 1: Editing plan invalid after repair attempt: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+2026-12-03 17:49:01 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_b7efbcd7.mp4
+2026-12-03 17:52:21 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-03 17:52:21 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-03 17:52:22 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-03 17:52:22 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-03 17:52:22 [ERROR] autouploader.analyzer: Analysis failed for job 1: Model 'llava' does not support vision/image input (does not support multimodal). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-03 17:52:22 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-03 17:52:22 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-03 17:52:22 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-03 17:52:22 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-03 17:52:22 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:52:22 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:52:22 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:52:22 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 17:52:22 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-03 17:52:22 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 17:52:22 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 5 chars, think=False, format=None, options=None)
+2026-12-03 17:52:22 [INFO] autouploader.ollama: Ollama response: done_reason=length, thinking_len=23, prompt_tokens=100, eval_tokens=50
+2026-12-03 17:52:22 [ERROR] autouploader.planner: Editing plan failed for job 1: connection refused
+2026-12-03 17:52:22 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-03 17:52:22 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-03 17:52:22 [ERROR] autouploader.planner: Editing plan failed for job 1: Editing plan invalid after repair attempt: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+2026-12-03 17:52:23 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_c571bc1c.mp4
+2026-12-03 17:52:38 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-03 17:52:38 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-03 17:52:38 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-03 17:52:38 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-03 17:52:38 [ERROR] autouploader.analyzer: Analysis failed for job 1: Model 'llava' does not support vision/image input (does not support multimodal). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-03 17:52:38 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-03 17:52:38 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-03 17:52:38 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-03 17:52:38 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-03 17:52:38 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:52:38 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:52:38 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-03 17:52:38 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 17:52:38 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-03 17:52:38 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-03 17:52:38 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 5 chars, think=False, format=None, options=None)
+2026-12-03 17:52:38 [INFO] autouploader.ollama: Ollama response: done_reason=length, thinking_len=23, prompt_tokens=100, eval_tokens=50
+2026-12-03 17:52:38 [ERROR] autouploader.planner: Editing plan failed for job 1: connection refused
+2026-12-03 17:52:38 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-03 17:52:38 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-03 17:52:38 [ERROR] autouploader.planner: Editing plan failed for job 1: Editing plan invalid after repair attempt: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+2026-12-03 17:52:39 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_a414fb77.mp4
+2026-12-04 13:01:08 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 13:01:08 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 13:01:08 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-04 13:01:08 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-04 13:01:08 [ERROR] autouploader.analyzer: Analysis failed for job 1: Model 'llava' does not support vision/image input (does not support multimodal). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-04 13:01:08 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-04 13:01:08 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-04 13:01:08 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-04 13:01:09 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-04 13:01:09 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-04 13:01:09 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-04 13:01:09 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-04 13:01:09 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-04 13:01:09 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-04 13:01:09 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-04 13:01:09 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 5 chars, think=False, format=None, options=None)
+2026-12-04 13:01:09 [INFO] autouploader.ollama: Ollama response: done_reason=length, thinking_len=23, prompt_tokens=100, eval_tokens=50
+2026-12-04 13:01:09 [ERROR] autouploader.planner: Editing plan failed for job 1: connection refused
+2026-12-04 13:01:09 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-04 13:01:09 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-04 13:01:09 [ERROR] autouploader.planner: Editing plan failed for job 1: Editing plan invalid after repair attempt: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+2026-12-04 13:01:10 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_e30094ab.mp4
+2026-12-04 13:01:12 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 13:01:12 [INFO] autouploader.cleanup: Safely recycled files for verified job 1
+2026-12-04 13:03:31 [INFO] autouploader.watermark: Applying watermark to VID_20260327_181937934.mp4 -> VID_20260327_181937934_watermarked.mp4
+2026-12-04 13:07:39 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 13:07:39 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 13:07:40 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-04 13:07:40 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-04 13:07:40 [ERROR] autouploader.analyzer: Analysis failed for job 1: Model 'llava' does not support vision/image input (does not support multimodal). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-04 13:07:40 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-04 13:07:40 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-04 13:07:40 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-04 13:07:41 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-04 13:07:41 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-04 13:07:41 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-04 13:07:41 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-04 13:07:41 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-04 13:07:41 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-04 13:07:41 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-04 13:07:41 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 5 chars, think=False, format=None, options=None)
+2026-12-04 13:07:41 [INFO] autouploader.ollama: Ollama response: done_reason=length, thinking_len=23, prompt_tokens=100, eval_tokens=50
+2026-12-04 13:07:41 [ERROR] autouploader.planner: Editing plan failed for job 1: connection refused
+2026-12-04 13:07:41 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-04 13:07:41 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-04 13:07:41 [ERROR] autouploader.planner: Editing plan failed for job 1: Editing plan invalid after repair attempt: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+2026-12-04 13:07:42 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_30b10551.mp4
+2026-12-04 13:07:43 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 13:07:43 [INFO] autouploader.cleanup: Safely recycled files for verified job 1
+2026-12-04 13:11:50 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 862 chars, think=False, format=json, options={'num_ctx': 8192})
+2026-12-04 13:12:12 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=236, eval_tokens=215
+2026-12-04 13:12:33 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 885 chars, think=False, format=json, options={'num_ctx': 8192})
+2026-12-04 13:12:51 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=239, eval_tokens=257
+2026-12-04 13:16:31 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 13:16:31 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 13:16:31 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-04 13:16:31 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-04 13:16:32 [ERROR] autouploader.analyzer: Analysis failed for job 1: Model 'llava' does not support vision/image input (does not support multimodal). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-04 13:16:32 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-04 13:16:32 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-04 13:16:32 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-04 13:16:32 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-04 13:16:32 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-04 13:16:32 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-04 13:16:32 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-04 13:16:32 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-04 13:16:32 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-04 13:16:32 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-04 13:16:32 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 5 chars, think=False, format=None, options=None)
+2026-12-04 13:16:32 [INFO] autouploader.ollama: Ollama response: done_reason=length, thinking_len=23, prompt_tokens=100, eval_tokens=50
+2026-12-04 13:16:33 [ERROR] autouploader.planner: Editing plan failed for job 1: connection refused
+2026-12-04 13:16:33 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-04 13:16:33 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-04 13:16:33 [ERROR] autouploader.planner: Editing plan failed for job 1: Editing plan invalid after repair attempt: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+2026-12-04 13:16:33 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_56cff62d.mp4
+2026-12-04 13:16:34 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 13:16:35 [INFO] autouploader.cleanup: Safely recycled files for verified job 1
+2026-12-04 13:17:27 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 1676 chars, think=False, format=json, options={'num_ctx': 8192})
+2026-12-04 13:18:09 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=426, eval_tokens=618
+2026-12-04 13:18:46 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 1678 chars, think=False, format=json, options={'num_ctx': 8192})
+2026-12-04 13:19:32 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=426, eval_tokens=692
+2026-12-04 13:21:46 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 13:21:46 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 13:21:46 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-04 13:21:46 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-04 13:21:46 [ERROR] autouploader.analyzer: Analysis failed for job 1: Model 'llava' does not support vision/image input (does not support multimodal). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-04 13:21:46 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-04 13:21:46 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-04 13:21:46 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-04 13:21:47 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-04 13:21:47 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-04 13:21:47 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-04 13:21:47 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-04 13:21:47 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-04 13:21:47 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-04 13:21:47 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-04 13:21:47 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 5 chars, think=False, format=None, options=None)
+2026-12-04 13:21:47 [INFO] autouploader.ollama: Ollama response: done_reason=length, thinking_len=23, prompt_tokens=100, eval_tokens=50
+2026-12-04 13:21:47 [ERROR] autouploader.planner: Editing plan failed for job 1: connection refused
+2026-12-04 13:21:47 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-04 13:21:47 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-04 13:21:47 [ERROR] autouploader.planner: Editing plan failed for job 1: Editing plan invalid after repair attempt: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+2026-12-04 13:21:48 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_baa9f9b9.mp4
+2026-12-04 13:21:49 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 13:21:49 [INFO] autouploader.cleanup: Safely recycled files for verified job 1
+2026-12-04 13:40:47 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 13:40:47 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 13:40:47 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-04 13:40:47 [WARNING] autouploader.analyzer: Initial JSON validation failed for job 1: Expecting value: line 1 column 1 (char 0). Attempting repair.
+2026-12-04 13:40:47 [ERROR] autouploader.analyzer: Analysis failed for job 1: Model 'llava' does not support vision/image input (does not support multimodal). Select a vision-capable model (e.g. llava, llama3.2-vision, qwen2.5vl).
+2026-12-04 13:40:47 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-04 13:40:47 [ERROR] autouploader.analyzer: Analysis failed for job 1: model unavailable
+2026-12-04 13:40:47 [INFO] autouploader.analyzer: Job 1: sending 1/1 frame(s) (max_dim=768, num_ctx=8192) to 'llava'
+2026-12-04 13:40:48 [INFO] autouploader.frames: Extracted 3 frame(s) from test_no_audio.mp4
+2026-12-04 13:40:48 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-04 13:40:48 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-04 13:40:48 [INFO] autouploader.ollama: Fetching installed Ollama models from http://localhost:11434
+2026-12-04 13:40:48 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-04 13:40:48 [WARNING] autouploader.ollama: Ollama connection failed: Cannot connect to Ollama at http://localhost:11434: Connection refused
+2026-12-04 13:40:48 [INFO] autouploader.ollama: Checking Ollama connection at http://localhost:11434
+2026-12-04 13:40:48 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 5 chars, think=False, format=None, options=None)
+2026-12-04 13:40:48 [INFO] autouploader.ollama: Ollama response: done_reason=length, thinking_len=23, prompt_tokens=100, eval_tokens=50
+2026-12-04 13:40:48 [ERROR] autouploader.planner: Editing plan failed for job 1: connection refused
+2026-12-04 13:40:48 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-04 13:40:48 [WARNING] autouploader.planner: Initial editing plan invalid for job 1 (Expecting property name enclosed in double quotes: line 1 column 2 (char 1)). Attempting one repair request.
+2026-12-04 13:40:48 [ERROR] autouploader.planner: Editing plan failed for job 1: Editing plan invalid after repair attempt: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+2026-12-04 13:40:49 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_47a554c8.mp4
+2026-12-04 13:40:50 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 13:40:50 [INFO] autouploader.cleanup: Safely recycled files for verified job 1
+2026-12-04 13:41:06 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 13:41:06 [INFO] autouploader.cleanup: Safely recycled files for verified job 1
+2026-12-04 13:41:18 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 13:41:18 [INFO] autouploader.cleanup: Safely recycled files for verified job 1
+2026-12-04 13:44:58 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 13:44:58 [INFO] autouploader.cleanup: Safely recycled files for verified job 1
+2026-12-04 13:44:58 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 13:44:58 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 13:44:59 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_64915bf0.mp4
+2026-12-04 13:46:31 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 1681 chars, think=False, format=json, options={'num_ctx': 8192})
+2026-12-04 13:47:22 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=437, eval_tokens=700
+2026-12-04 13:54:28 [INFO] autouploader.watermark: Applying watermark to Carving_wooden_whale_sculpture_202608211035.mp4 -> Carving_wooden_whale_sculpture_202608211035_watermarked.mp4
+2026-12-04 13:54:35 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 1658 chars, think=False, format=json, options={'num_ctx': 8192})
+2026-12-04 13:55:21 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=434, eval_tokens=622
+2026-12-04 14:03:16 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 14:03:16 [INFO] autouploader.cleanup: Safely recycled files for verified job 1
+2026-12-04 14:03:17 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:03:17 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:03:17 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_80600aa7.mp4
+2026-12-04 14:13:05 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 14:13:05 [INFO] autouploader.cleanup: Safely recycled files for verified job 1
+2026-12-04 14:13:05 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:13:05 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:13:06 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_59393d13.mp4
+2026-12-04 14:13:20 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 14:13:20 [INFO] autouploader.cleanup: Safely recycled files for verified job 1
+2026-12-04 14:13:20 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:13:20 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:13:21 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_98f26ba4.mp4
+2026-12-04 14:20:11 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 14:20:11 [INFO] autouploader.cleanup: Safely recycled files for verified job 1
+2026-12-04 14:20:11 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:20:11 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:20:12 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_6d60aebb.mp4
+2026-12-04 14:20:28 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 14:20:28 [INFO] autouploader.cleanup: Safely recycled files for verified job 1
+2026-12-04 14:20:28 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:20:28 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:20:28 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_2d8a86b3.mp4
+2026-12-04 14:20:41 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 14:20:41 [INFO] autouploader.cleanup: Safely recycled files for verified job 1
+2026-12-04 14:20:41 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:20:41 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:20:42 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_be326d82.mp4
+2026-12-04 14:24:22 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 14:24:22 [INFO] autouploader.cleanup: Safely recycled files for verified job 1
+2026-12-04 14:24:23 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:24:23 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:24:23 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_db87d509.mp4
+2026-12-04 14:29:32 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-04 14:29:33 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-04 14:29:34 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 14:29:34 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-04 14:29:34 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:29:34 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:29:35 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_cf3eda58.mp4
+2026-12-04 14:30:35 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 1658 chars, think=False, format=json, options={'num_ctx': 8192})
+2026-12-04 14:31:25 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=434, eval_tokens=670
+2026-12-04 14:36:40 [INFO] autouploader.watermark: Applying watermark to m.mp4 -> m_watermarked.mp4
+2026-12-04 14:43:16 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-04 14:43:17 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-04 14:43:18 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 14:43:19 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-04 14:43:19 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:43:19 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:43:19 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_f73a8ba3.mp4
+2026-12-04 14:47:20 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-04 14:47:20 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-04 14:47:21 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 14:47:22 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-04 14:47:22 [INFO] autouploader.watermark: Applying watermark to vert.mp4 -> vert_watermarked.mp4
+2026-12-04 14:47:22 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:47:22 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 14:47:23 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_6dd8b545.mp4
+2026-12-04 15:08:32 [INFO] autouploader.watermark: Applying watermark to m2.mp4 -> m2_watermarked.mp4
+2026-12-04 15:17:11 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpnucinhxw\input final_root=C:\Users\altro\AppData\Local\Temp\tmpnucinhxw\final source_path=C:\Users\altro\AppData\Local\Temp\tmpnucinhxw\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpnucinhxw\final\raw_watermarked.mp4
+2026-12-04 15:17:11 [INFO] autouploader.cleanup: Cleanup diagnostics job=2 raw_root=C:\Users\altro\AppData\Local\Temp\tmpnucinhxw\input final_root=C:\Users\altro\AppData\Local\Temp\tmpnucinhxw\final source_path=C:\Users\altro\AppData\Local\Temp\tmpnucinhxw\outside.mp4 final_path=None
+2026-12-04 15:17:11 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpv9qb7ckr\input final_root=C:\Users\altro\AppData\Local\Temp\tmpv9qb7ckr\final source_path=C:\Users\altro\AppData\Local\Temp\tmpv9qb7ckr\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpv9qb7ckr\final\raw_watermarked.mp4
+2026-12-04 15:17:11 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpv9qb7ckr\input final_root=C:\Users\altro\AppData\Local\Temp\tmpv9qb7ckr\final source_path=C:\Users\altro\AppData\Local\Temp\tmpv9qb7ckr\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpv9qb7ckr\final\raw_watermarked.mp4
+2026-12-04 15:17:11 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-04 15:17:12 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpsaiczfgb\input final_root=C:\Users\altro\AppData\Local\Temp\tmpsaiczfgb\final source_path=C:\Users\altro\AppData\Local\Temp\tmpsaiczfgb\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpsaiczfgb\final\raw_watermarked.mp4
+2026-12-04 15:17:12 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-04 15:17:12 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp9rbm9bgk\input final_root=C:\Users\altro\AppData\Local\Temp\tmp9rbm9bgk\final source_path=C:\Users\altro\AppData\Local\Temp\tmp9rbm9bgk\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp9rbm9bgk\final\raw_watermarked.mp4
+2026-12-04 15:17:12 [INFO] autouploader.cleanup: Cleanup diagnostics job=2 raw_root=C:\Users\altro\AppData\Local\Temp\tmp9rbm9bgk\input final_root=C:\Users\altro\AppData\Local\Temp\tmp9rbm9bgk\final source_path=C:\Users\altro\AppData\Local\Temp\tmp9rbm9bgk\outside.mp4 final_path=None
+2026-12-04 15:17:13 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp2m7wr3wu\input final_root=C:\Users\altro\AppData\Local\Temp\tmp2m7wr3wu\final source_path=C:\Users\altro\AppData\Local\Temp\tmp2m7wr3wu\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp2m7wr3wu\final\raw_watermarked.mp4
+2026-12-04 15:17:13 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp2m7wr3wu\input final_root=C:\Users\altro\AppData\Local\Temp\tmp2m7wr3wu\final source_path=C:\Users\altro\AppData\Local\Temp\tmp2m7wr3wu\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp2m7wr3wu\final\raw_watermarked.mp4
+2026-12-04 15:17:13 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-04 15:17:13 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpkv07wvzu\input final_root=C:\Users\altro\AppData\Local\Temp\tmpkv07wvzu\final source_path=C:\Users\altro\AppData\Local\Temp\tmpkv07wvzu\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpkv07wvzu\final\raw_watermarked.mp4
+2026-12-04 15:17:13 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-04 15:17:14 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-04 15:17:14 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpqsma5mh6\input final_root=C:\Users\altro\AppData\Local\Temp\tmpqsma5mh6\final source_path=C:\Users\altro\AppData\Local\Temp\tmpqsma5mh6\input\clip.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpqsma5mh6\final\clip_watermarked.mp4
+2026-12-04 15:17:14 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-04 15:17:15 [INFO] autouploader.watermark: Applying watermark to vert.mp4 -> vert_watermarked.mp4
+2026-12-04 15:17:15 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 15:17:15 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-04 15:17:15 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_08ea0df4.mp4
+2026-12-06 11:06:06 [INFO] autouploader.watermark: Applying watermark to Hand_carving_wooden_elephant_scu…_202608211035.mp4 -> Hand_carving_wooden_elephant_scu…_202608211035_watermarked.mp4
+2026-12-06 11:06:36 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 1681 chars, think=False, format=json, options={'num_ctx': 8192})
+2026-12-06 11:07:30 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=437, eval_tokens=680
+2026-12-06 11:08:17 [INFO] autouploader.ollama: Sending 0 image(s) to Ollama model 'qwen3.5:4b' (prompt 1683 chars, think=False, format=json, options={'num_ctx': 8192})
+2026-12-06 11:09:04 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=437, eval_tokens=709
+2026-12-06 11:26:11 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp3gie7rru\input final_root=C:\Users\altro\AppData\Local\Temp\tmp3gie7rru\final source_path=C:\Users\altro\AppData\Local\Temp\tmp3gie7rru\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp3gie7rru\final\raw_watermarked.mp4
+2026-12-06 11:26:11 [INFO] autouploader.cleanup: Cleanup diagnostics job=2 raw_root=C:\Users\altro\AppData\Local\Temp\tmp3gie7rru\input final_root=C:\Users\altro\AppData\Local\Temp\tmp3gie7rru\final source_path=C:\Users\altro\AppData\Local\Temp\tmp3gie7rru\outside.mp4 final_path=None
+2026-12-06 11:26:11 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpou7jwm9_\input final_root=C:\Users\altro\AppData\Local\Temp\tmpou7jwm9_\final source_path=C:\Users\altro\AppData\Local\Temp\tmpou7jwm9_\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpou7jwm9_\final\raw_watermarked.mp4
+2026-12-06 11:26:11 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpou7jwm9_\input final_root=C:\Users\altro\AppData\Local\Temp\tmpou7jwm9_\final source_path=C:\Users\altro\AppData\Local\Temp\tmpou7jwm9_\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpou7jwm9_\final\raw_watermarked.mp4
+2026-12-06 11:26:11 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:26:12 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp3le1lwa0\input final_root=C:\Users\altro\AppData\Local\Temp\tmp3le1lwa0\final source_path=C:\Users\altro\AppData\Local\Temp\tmp3le1lwa0\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp3le1lwa0\final\raw_watermarked.mp4
+2026-12-06 11:26:12 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:26:14 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-06 11:26:14 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpcejs41l7\input final_root=C:\Users\altro\AppData\Local\Temp\tmpcejs41l7\final source_path=C:\Users\altro\AppData\Local\Temp\tmpcejs41l7\input\clip.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpcejs41l7\final\clip_watermarked.mp4
+2026-12-06 11:26:14 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:26:14 [INFO] autouploader.watermark: Applying watermark to vert.mp4 -> vert_watermarked.mp4
+2026-12-06 11:26:14 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-06 11:26:14 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-06 11:26:15 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_9a4ae747.mp4
+2026-12-06 11:26:25 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpkhsdz1jd\input final_root=C:\Users\altro\AppData\Local\Temp\tmpkhsdz1jd\final source_path=C:\Users\altro\AppData\Local\Temp\tmpkhsdz1jd\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpkhsdz1jd\final\raw_watermarked.mp4
+2026-12-06 11:26:25 [INFO] autouploader.cleanup: Cleanup diagnostics job=2 raw_root=C:\Users\altro\AppData\Local\Temp\tmpkhsdz1jd\input final_root=C:\Users\altro\AppData\Local\Temp\tmpkhsdz1jd\final source_path=C:\Users\altro\AppData\Local\Temp\tmpkhsdz1jd\outside.mp4 final_path=None
+2026-12-06 11:26:26 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpgb_78z32\input final_root=C:\Users\altro\AppData\Local\Temp\tmpgb_78z32\final source_path=C:\Users\altro\AppData\Local\Temp\tmpgb_78z32\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpgb_78z32\final\raw_watermarked.mp4
+2026-12-06 11:26:26 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpgb_78z32\input final_root=C:\Users\altro\AppData\Local\Temp\tmpgb_78z32\final source_path=C:\Users\altro\AppData\Local\Temp\tmpgb_78z32\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpgb_78z32\final\raw_watermarked.mp4
+2026-12-06 11:26:26 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:26:26 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp964yfiow\input final_root=C:\Users\altro\AppData\Local\Temp\tmp964yfiow\final source_path=C:\Users\altro\AppData\Local\Temp\tmp964yfiow\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp964yfiow\final\raw_watermarked.mp4
+2026-12-06 11:26:26 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:26:28 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-06 11:26:28 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpkhnysl74\input final_root=C:\Users\altro\AppData\Local\Temp\tmpkhnysl74\final source_path=C:\Users\altro\AppData\Local\Temp\tmpkhnysl74\input\clip.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpkhnysl74\final\clip_watermarked.mp4
+2026-12-06 11:26:28 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:26:28 [INFO] autouploader.watermark: Applying watermark to vert.mp4 -> vert_watermarked.mp4
+2026-12-06 11:26:28 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-06 11:26:28 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-06 11:26:29 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_eaf26d06.mp4
+2026-12-06 11:28:03 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp4dkd_5cv\input final_root=C:\Users\altro\AppData\Local\Temp\tmp4dkd_5cv\final source_path=C:\Users\altro\AppData\Local\Temp\tmp4dkd_5cv\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp4dkd_5cv\final\raw_watermarked.mp4
+2026-12-06 11:28:03 [INFO] autouploader.cleanup: Cleanup diagnostics job=2 raw_root=C:\Users\altro\AppData\Local\Temp\tmp4dkd_5cv\input final_root=C:\Users\altro\AppData\Local\Temp\tmp4dkd_5cv\final source_path=C:\Users\altro\AppData\Local\Temp\tmp4dkd_5cv\outside.mp4 final_path=None
+2026-12-06 11:28:04 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp1djsgftf\input final_root=C:\Users\altro\AppData\Local\Temp\tmp1djsgftf\final source_path=C:\Users\altro\AppData\Local\Temp\tmp1djsgftf\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp1djsgftf\final\raw_watermarked.mp4
+2026-12-06 11:28:04 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp1djsgftf\input final_root=C:\Users\altro\AppData\Local\Temp\tmp1djsgftf\final source_path=C:\Users\altro\AppData\Local\Temp\tmp1djsgftf\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp1djsgftf\final\raw_watermarked.mp4
+2026-12-06 11:28:04 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:28:04 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpgno4j6e6\input final_root=C:\Users\altro\AppData\Local\Temp\tmpgno4j6e6\final source_path=C:\Users\altro\AppData\Local\Temp\tmpgno4j6e6\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpgno4j6e6\final\raw_watermarked.mp4
+2026-12-06 11:28:04 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:28:06 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-06 11:28:06 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpdyoue3uf\input final_root=C:\Users\altro\AppData\Local\Temp\tmpdyoue3uf\final source_path=C:\Users\altro\AppData\Local\Temp\tmpdyoue3uf\input\clip.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpdyoue3uf\final\clip_watermarked.mp4
+2026-12-06 11:28:06 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:28:06 [INFO] autouploader.watermark: Applying watermark to vert.mp4 -> vert_watermarked.mp4
+2026-12-06 11:28:06 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-06 11:28:06 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-06 11:28:07 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_6bd8e447.mp4
+2026-12-06 11:28:21 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpsnlx6h42\input final_root=C:\Users\altro\AppData\Local\Temp\tmpsnlx6h42\final source_path=C:\Users\altro\AppData\Local\Temp\tmpsnlx6h42\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpsnlx6h42\final\raw_watermarked.mp4
+2026-12-06 11:28:21 [INFO] autouploader.cleanup: Cleanup diagnostics job=2 raw_root=C:\Users\altro\AppData\Local\Temp\tmpsnlx6h42\input final_root=C:\Users\altro\AppData\Local\Temp\tmpsnlx6h42\final source_path=C:\Users\altro\AppData\Local\Temp\tmpsnlx6h42\outside.mp4 final_path=None
+2026-12-06 11:28:21 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp2ui9gm2u\input final_root=C:\Users\altro\AppData\Local\Temp\tmp2ui9gm2u\final source_path=C:\Users\altro\AppData\Local\Temp\tmp2ui9gm2u\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp2ui9gm2u\final\raw_watermarked.mp4
+2026-12-06 11:28:21 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp2ui9gm2u\input final_root=C:\Users\altro\AppData\Local\Temp\tmp2ui9gm2u\final source_path=C:\Users\altro\AppData\Local\Temp\tmp2ui9gm2u\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp2ui9gm2u\final\raw_watermarked.mp4
+2026-12-06 11:28:21 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:28:22 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp1vyr2by7\input final_root=C:\Users\altro\AppData\Local\Temp\tmp1vyr2by7\final source_path=C:\Users\altro\AppData\Local\Temp\tmp1vyr2by7\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp1vyr2by7\final\raw_watermarked.mp4
+2026-12-06 11:28:22 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:28:23 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-06 11:28:23 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp_87fz402\input final_root=C:\Users\altro\AppData\Local\Temp\tmp_87fz402\final source_path=C:\Users\altro\AppData\Local\Temp\tmp_87fz402\input\clip.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp_87fz402\final\clip_watermarked.mp4
+2026-12-06 11:28:23 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:28:23 [INFO] autouploader.watermark: Applying watermark to vert.mp4 -> vert_watermarked.mp4
+2026-12-06 11:28:24 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-06 11:28:24 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-06 11:28:24 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_b39ec1c9.mp4
+2026-12-06 11:28:36 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmphsfg2oa6\input final_root=C:\Users\altro\AppData\Local\Temp\tmphsfg2oa6\final source_path=C:\Users\altro\AppData\Local\Temp\tmphsfg2oa6\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmphsfg2oa6\final\raw_watermarked.mp4
+2026-12-06 11:28:36 [INFO] autouploader.cleanup: Cleanup diagnostics job=2 raw_root=C:\Users\altro\AppData\Local\Temp\tmphsfg2oa6\input final_root=C:\Users\altro\AppData\Local\Temp\tmphsfg2oa6\final source_path=C:\Users\altro\AppData\Local\Temp\tmphsfg2oa6\outside.mp4 final_path=None
+2026-12-06 11:28:37 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpwp6eopjv\input final_root=C:\Users\altro\AppData\Local\Temp\tmpwp6eopjv\final source_path=C:\Users\altro\AppData\Local\Temp\tmpwp6eopjv\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpwp6eopjv\final\raw_watermarked.mp4
+2026-12-06 11:28:37 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpwp6eopjv\input final_root=C:\Users\altro\AppData\Local\Temp\tmpwp6eopjv\final source_path=C:\Users\altro\AppData\Local\Temp\tmpwp6eopjv\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpwp6eopjv\final\raw_watermarked.mp4
+2026-12-06 11:28:37 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:28:37 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpqcd3bmb1\input final_root=C:\Users\altro\AppData\Local\Temp\tmpqcd3bmb1\final source_path=C:\Users\altro\AppData\Local\Temp\tmpqcd3bmb1\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpqcd3bmb1\final\raw_watermarked.mp4
+2026-12-06 11:28:37 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:28:39 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-06 11:28:39 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp0878gzml\input final_root=C:\Users\altro\AppData\Local\Temp\tmp0878gzml\final source_path=C:\Users\altro\AppData\Local\Temp\tmp0878gzml\input\clip.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp0878gzml\final\clip_watermarked.mp4
+2026-12-06 11:28:39 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:28:39 [INFO] autouploader.watermark: Applying watermark to vert.mp4 -> vert_watermarked.mp4
+2026-12-06 11:28:39 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-06 11:28:39 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-06 11:28:40 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_651e3e36.mp4
+2026-12-06 11:44:53 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpxp453suq\input final_root=C:\Users\altro\AppData\Local\Temp\tmpxp453suq\final source_path=C:\Users\altro\AppData\Local\Temp\tmpxp453suq\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpxp453suq\final\raw_watermarked.mp4
+2026-12-06 11:44:53 [INFO] autouploader.cleanup: Cleanup diagnostics job=2 raw_root=C:\Users\altro\AppData\Local\Temp\tmpxp453suq\input final_root=C:\Users\altro\AppData\Local\Temp\tmpxp453suq\final source_path=C:\Users\altro\AppData\Local\Temp\tmpxp453suq\outside.mp4 final_path=None
+2026-12-06 11:44:53 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpvbn2wohe\input final_root=C:\Users\altro\AppData\Local\Temp\tmpvbn2wohe\final source_path=C:\Users\altro\AppData\Local\Temp\tmpvbn2wohe\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpvbn2wohe\final\raw_watermarked.mp4
+2026-12-06 11:44:53 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpvbn2wohe\input final_root=C:\Users\altro\AppData\Local\Temp\tmpvbn2wohe\final source_path=C:\Users\altro\AppData\Local\Temp\tmpvbn2wohe\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpvbn2wohe\final\raw_watermarked.mp4
+2026-12-06 11:44:53 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:44:53 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpuibllqcg\input final_root=C:\Users\altro\AppData\Local\Temp\tmpuibllqcg\final source_path=C:\Users\altro\AppData\Local\Temp\tmpuibllqcg\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpuibllqcg\final\raw_watermarked.mp4
+2026-12-06 11:44:53 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:44:55 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-06 11:44:55 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpj9wyuyr6\input final_root=C:\Users\altro\AppData\Local\Temp\tmpj9wyuyr6\final source_path=C:\Users\altro\AppData\Local\Temp\tmpj9wyuyr6\input\clip.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpj9wyuyr6\final\clip_watermarked.mp4
+2026-12-06 11:44:55 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:44:55 [INFO] autouploader.watermark: Applying watermark to vert.mp4 -> vert_watermarked.mp4
+2026-12-06 11:44:55 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-06 11:44:55 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-06 11:44:56 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_cb64295c.mp4
+2026-12-06 11:45:06 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp_54ting8\input final_root=C:\Users\altro\AppData\Local\Temp\tmp_54ting8\final source_path=C:\Users\altro\AppData\Local\Temp\tmp_54ting8\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp_54ting8\final\raw_watermarked.mp4
+2026-12-06 11:45:06 [INFO] autouploader.cleanup: Cleanup diagnostics job=2 raw_root=C:\Users\altro\AppData\Local\Temp\tmp_54ting8\input final_root=C:\Users\altro\AppData\Local\Temp\tmp_54ting8\final source_path=C:\Users\altro\AppData\Local\Temp\tmp_54ting8\outside.mp4 final_path=None
+2026-12-06 11:45:06 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpn8wypwwu\input final_root=C:\Users\altro\AppData\Local\Temp\tmpn8wypwwu\final source_path=C:\Users\altro\AppData\Local\Temp\tmpn8wypwwu\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpn8wypwwu\final\raw_watermarked.mp4
+2026-12-06 11:45:06 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpn8wypwwu\input final_root=C:\Users\altro\AppData\Local\Temp\tmpn8wypwwu\final source_path=C:\Users\altro\AppData\Local\Temp\tmpn8wypwwu\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpn8wypwwu\final\raw_watermarked.mp4
+2026-12-06 11:45:06 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:45:06 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp9k6fackh\input final_root=C:\Users\altro\AppData\Local\Temp\tmp9k6fackh\final source_path=C:\Users\altro\AppData\Local\Temp\tmp9k6fackh\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp9k6fackh\final\raw_watermarked.mp4
+2026-12-06 11:45:07 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:45:08 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-06 11:45:08 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp2_lc0p5o\input final_root=C:\Users\altro\AppData\Local\Temp\tmp2_lc0p5o\final source_path=C:\Users\altro\AppData\Local\Temp\tmp2_lc0p5o\input\clip.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp2_lc0p5o\final\clip_watermarked.mp4
+2026-12-06 11:45:08 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:45:08 [INFO] autouploader.watermark: Applying watermark to vert.mp4 -> vert_watermarked.mp4
+2026-12-06 11:45:08 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-06 11:45:08 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-06 11:45:09 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_5627d468.mp4
+2026-12-06 11:46:19 [INFO] autouploader.watermark: Applying watermark to Carving_wooden_unicorn_sculpture_202608211035.mp4 -> Carving_wooden_unicorn_sculpture_202608211035_watermarked.mp4
+2026-12-06 11:46:41 [INFO] autouploader.ollama: Sending 1 image(s) to Ollama model 'qwen2.5vl:7b' (prompt 1680 chars, think=False, format=json, options={'num_ctx': 8192})
+2026-12-06 11:48:25 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=1510, eval_tokens=491
+2026-12-06 11:54:54 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpxrajd449\input final_root=C:\Users\altro\AppData\Local\Temp\tmpxrajd449\final source_path=C:\Users\altro\AppData\Local\Temp\tmpxrajd449\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpxrajd449\final\raw_watermarked.mp4
+2026-12-06 11:54:54 [INFO] autouploader.cleanup: Cleanup diagnostics job=2 raw_root=C:\Users\altro\AppData\Local\Temp\tmpxrajd449\input final_root=C:\Users\altro\AppData\Local\Temp\tmpxrajd449\final source_path=C:\Users\altro\AppData\Local\Temp\tmpxrajd449\outside.mp4 final_path=None
+2026-12-06 11:54:55 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpdh7d6pvb\input final_root=C:\Users\altro\AppData\Local\Temp\tmpdh7d6pvb\final source_path=C:\Users\altro\AppData\Local\Temp\tmpdh7d6pvb\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpdh7d6pvb\final\raw_watermarked.mp4
+2026-12-06 11:54:55 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpdh7d6pvb\input final_root=C:\Users\altro\AppData\Local\Temp\tmpdh7d6pvb\final source_path=C:\Users\altro\AppData\Local\Temp\tmpdh7d6pvb\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpdh7d6pvb\final\raw_watermarked.mp4
+2026-12-06 11:54:55 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:54:55 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpr46x87cf\input final_root=C:\Users\altro\AppData\Local\Temp\tmpr46x87cf\final source_path=C:\Users\altro\AppData\Local\Temp\tmpr46x87cf\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpr46x87cf\final\raw_watermarked.mp4
+2026-12-06 11:54:55 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:54:56 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-06 11:54:56 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpbuqffzia\input final_root=C:\Users\altro\AppData\Local\Temp\tmpbuqffzia\final source_path=C:\Users\altro\AppData\Local\Temp\tmpbuqffzia\input\clip.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpbuqffzia\final\clip_watermarked.mp4
+2026-12-06 11:54:56 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 11:54:56 [INFO] autouploader.watermark: Applying watermark to vert.mp4 -> vert_watermarked.mp4
+2026-12-06 11:54:57 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-06 11:54:57 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-06 11:54:57 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_5fd35764.mp4
+2026-12-06 11:55:28 [INFO] autouploader.ollama: Sending 1 image(s) to Ollama model 'qwen2.5vl:7b' (prompt 2831 chars, think=False, format=json, options={'num_ctx': 8192})
+2026-12-06 11:56:18 [INFO] autouploader.watermark: Applying watermark to m2.mp4 -> m2_watermarked.mp4
+2026-12-06 11:57:36 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=1785, eval_tokens=637
+2026-12-06 11:57:41 [INFO] autouploader.ollama: Sending 1 image(s) to Ollama model 'qwen2.5vl:7b' (prompt 2831 chars, think=False, format=json, options={'num_ctx': 8192})
+2026-12-06 11:59:06 [INFO] autouploader.ollama: Ollama response: done_reason=stop, thinking_len=0, prompt_tokens=1785, eval_tokens=625
+2026-12-06 12:04:19 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp9ga8qw52\input final_root=C:\Users\altro\AppData\Local\Temp\tmp9ga8qw52\final source_path=C:\Users\altro\AppData\Local\Temp\tmp9ga8qw52\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp9ga8qw52\final\raw_watermarked.mp4
+2026-12-06 12:04:20 [INFO] autouploader.cleanup: Cleanup diagnostics job=2 raw_root=C:\Users\altro\AppData\Local\Temp\tmp9ga8qw52\input final_root=C:\Users\altro\AppData\Local\Temp\tmp9ga8qw52\final source_path=C:\Users\altro\AppData\Local\Temp\tmp9ga8qw52\outside.mp4 final_path=None
+2026-12-06 12:04:20 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp8fxxg6aq\input final_root=C:\Users\altro\AppData\Local\Temp\tmp8fxxg6aq\final source_path=C:\Users\altro\AppData\Local\Temp\tmp8fxxg6aq\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp8fxxg6aq\final\raw_watermarked.mp4
+2026-12-06 12:04:20 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp8fxxg6aq\input final_root=C:\Users\altro\AppData\Local\Temp\tmp8fxxg6aq\final source_path=C:\Users\altro\AppData\Local\Temp\tmp8fxxg6aq\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp8fxxg6aq\final\raw_watermarked.mp4
+2026-12-06 12:04:20 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 12:04:20 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmp02gfe3w_\input final_root=C:\Users\altro\AppData\Local\Temp\tmp02gfe3w_\final source_path=C:\Users\altro\AppData\Local\Temp\tmp02gfe3w_\input\raw.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmp02gfe3w_\final\raw_watermarked.mp4
+2026-12-06 12:04:20 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 12:04:22 [INFO] autouploader.watermark: Applying watermark to clip.mp4 -> clip_watermarked.mp4
+2026-12-06 12:04:22 [INFO] autouploader.cleanup: Cleanup diagnostics job=1 raw_root=C:\Users\altro\AppData\Local\Temp\tmpervg9fa0\input final_root=C:\Users\altro\AppData\Local\Temp\tmpervg9fa0\final source_path=C:\Users\altro\AppData\Local\Temp\tmpervg9fa0\input\clip.mp4 final_path=C:\Users\altro\AppData\Local\Temp\tmpervg9fa0\final\clip_watermarked.mp4
+2026-12-06 12:04:22 [INFO] autouploader.cleanup: Safely recycled files for verified job 1 (COMPLETED)
+2026-12-06 12:04:22 [INFO] autouploader.watermark: Applying watermark to vert.mp4 -> vert_watermarked.mp4
+2026-12-06 12:04:22 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-06 12:04:22 [INFO] autouploader.ffmpeg: Running FFmpeg trim: in.mp4 -> out.mp4
+2026-12-06 12:04:23 [INFO] autouploader.ffmpeg: Running FFmpeg trim: sample.mp4 -> .tmp_1_948cd8c6.mp4
