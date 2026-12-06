@@ -7,11 +7,10 @@ OutputBaseFilename=AutoUploaderSetup
 Compression=lzma
 SolidCompression=yes
 PrivilegesRequired=lowest
-SetupIconFile=assets\icon.ico
+SetupIconFile=..\assets\icon.ico
 
 [Files]
-Source: "dist\AutoUploader\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-
+Source: "..\dist\AutoUploader\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
 Name: "{group}\AutoUploader"; Filename: "{app}\AutoUploader.exe"; IconFilename: "{app}\AutoUploader.exe"
 Name: "{autodesktop}\AutoUploader"; Filename: "{app}\AutoUploader.exe"; IconFilename: "{app}\AutoUploader.exe"; Tasks: desktopicon

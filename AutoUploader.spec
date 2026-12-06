@@ -1,4 +1,9 @@
 # -*- mode: python ; coding: utf-8 -*-
+from pathlib import Path
+
+ROOT = Path(SPECPATH).resolve()
+ICON_PATH = str(ROOT / "assets" / "icon.ico")
+
 block_cipher = None
 
 a = Analysis(
