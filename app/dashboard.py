@@ -472,7 +472,13 @@ class Dashboard(QMainWindow):
 
 
 def run_app():
+    from PyQt6.QtGui import QIcon
+
     app = QApplication(sys.argv)
+    base_dir = Path(getattr(sys, "_MEIPASS", ROOT))
+    icon_path = base_dir / "assets" / "icon.png"
+    if icon_path.exists():
+        app.setWindowIcon(QIcon(str(icon_path)))
     win = Dashboard()
     win.show()
     sys.exit(app.exec())

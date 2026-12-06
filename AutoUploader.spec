@@ -5,7 +5,7 @@ a = Analysis(
     ['main.py'],
     pathex=[],
     binaries=[],
-    datas=[('config.json', '.')],
+    datas=[('config.json', '.'), ('assets', 'assets')],
     hiddenimports=['keyring.backends.Windows'],
     hookspath=[],
     hooksconfig={},
@@ -28,6 +28,7 @@ exe = EXE(
     strip=False,
     upx=True,
     console=False,
+    icon='assets/icon.ico',
 )
 coll = COLLECT(
     exe,
