@@ -23,9 +23,13 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from core.app_paths import get_app_paths, migrate_legacy_data
+
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG_PATH = ROOT / "config.json"
 sys.path.insert(0, str(ROOT))
+APP_PATHS = get_app_paths(ROOT)
+migrate_legacy_data(APP_PATHS)
+CONFIG_PATH = APP_PATHS.config_path
 
 from app.activity_ui import LiveActivityPanel
 from app.settings_ui import SettingsTab
@@ -139,18 +143,20 @@ def save_config(cfg, config_path: Path = CONFIG_PATH):
 
 def absolute_path(value):
     text = str(value or "").strip()
+    base = APP_PATHS.app_data_dir
     if not text:
-        return str(ROOT)
+        return str(base)
     p = Path(text).expanduser()
-    return str((ROOT / p).resolve()) if not p.is_absolute() else str(p.resolve())
+    return str((base / p).resolve()) if not p.is_absolute() else str(p.resolve())
 
 
 class Dashboard(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.root_dir = ROOT
+        self.app_paths = APP_PATHS
+        self.root_dir = APP_PATHS.app_data_dir
         self.cfg = load_config()
-        self.db = JobDatabase(ROOT / "database" / "autouploader.sqlite3")
+        self.db = JobDatabase(APP_PATHS.db_path)
         self._scan_worker = None
         self.setWindowTitle(f"{APP_NAME} v{APP_VERSION}")
         win_cfg = self.cfg.get("window", {})
@@ -475,10 +481,11 @@ def run_app():
     from PyQt6.QtGui import QIcon
 
     app = QApplication(sys.argv)
-    base_dir = Path(getattr(sys, "_MEIPASS", ROOT))
-    icon_path = base_dir / "assets" / "icon.png"
-    if icon_path.exists():
-        app.setWindowIcon(QIcon(str(icon_path)))
+    for icon_name in ("icon-p.png", "icon.png"):
+        icon_path = APP_PATHS.assets_dir / icon_name
+        if icon_path.is_file():
+            app.setWindowIcon(QIcon(str(icon_path)))
+            break
     win = Dashboard()
     win.show()
     sys.exit(app.exec())

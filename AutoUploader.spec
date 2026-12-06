@@ -33,7 +33,7 @@ exe = EXE(
     strip=False,
     upx=True,
     console=False,
-    icon='assets/icon.ico',
+    icon=ICON_PATH if Path(ICON_PATH).is_file() else None,
 )
 coll = COLLECT(
     exe,

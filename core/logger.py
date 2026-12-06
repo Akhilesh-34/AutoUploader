@@ -2,8 +2,10 @@ import logging
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+from core.app_paths import get_app_paths
+
 ROOT = Path(__file__).resolve().parents[1]
-LOG_DIR = ROOT / "storage" / "logs"
+LOG_DIR = get_app_paths(ROOT).logs_dir
 
 
 def get_logger(name: str = "autouploader") -> logging.Logger:
